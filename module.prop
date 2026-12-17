@@ -1,0 +1,6 @@
+id=hot_install_helper
+name=SSQ热安装
+version=1.5
+versionCode=150
+author=声声柒
+description=安装后自动把待生效的 KernelSU 模块热应用：无需重启即可运行模块脚本、system.prop 与 sepolicy；支持 WebUI、自动重启 Zygote、system/ 分区自动重挂载、system.prop 残留还原、更新前快照与一键回滚、失败/开机自动回滚、关键模块保护、快照对比与导入导出、错误日志与存储管理。首次安装本模块需重启一次（KernelSU 支持热安装时自动生效）。

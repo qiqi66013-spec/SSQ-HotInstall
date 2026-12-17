@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SSQ热安装</title>
+<style>
+  :root { --bg:#070b12; --card:#0e1522; --card2:#121b2b; --text:#e8f0fb; --muted:#8ea0b8; --line:#1e2a3c; --accent:#2aabee; --ok:#32d67a; --warn:#ffb020; --err:#ff6b6b; --green:#3ad29f; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--text); }
+  body { font-family:-apple-system, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; font-size:14px; line-height:1.5; -webkit-tap-highlight-color:transparent; }
+  #app { max-width:820px; margin:0 auto; padding:18px 14px 130px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  h1 { font-size:20px; margin:0; font-weight:700; }
+  .sub { color:var(--muted); font-size:12px; margin:0 0 14px; }
+  .pill { font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
+  .pill.ok { color:var(--ok); border-color:rgba(50,214,122,.4); background:rgba(50,214,122,.1); }
+  .pill.bad { color:var(--err); border-color:rgba(255,107,107,.4); background:rgba(255,107,107,.1); }
+  .pill.warn { color:var(--warn); border-color:rgba(255,176,32,.4); background:rgba(255,176,32,.1); }
+
+  .acc { border:1px solid var(--line); border-radius:14px; background:var(--card); margin-bottom:10px; overflow:hidden; }
+  .acc-head { width:100%; display:flex; align-items:center; gap:8px; padding:14px; border:none; border-radius:0; background:none; color:var(--text); font-size:15px; font-weight:600; text-align:left; cursor:pointer; font-family:inherit; }
+  .acc-meta { margin-left:auto; color:var(--muted); font-size:12px; font-weight:400; }
+  .acc-head .chev { color:var(--muted); font-size:18px; line-height:1; transition:.15s; margin-left:4px; }
+  .acc.open .acc-head .chev { transform:rotate(90deg); color:var(--accent); }
+  .acc-body { display:none; padding:0 14px 14px; }
+  .acc.open .acc-body { display:block; }
+
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px; }
+  @media (max-width:560px) { .stats { grid-template-columns:repeat(4,1fr); gap:6px; } }
+  .stat { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:8px 9px; min-width:0; }
+  .stat .label { color:var(--muted); font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stat .value { font-size:15px; font-weight:700; margin-top:2px; word-break:break-word; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button { appearance:none; border:1px solid var(--line); border-radius:10px; background:#16233a; color:var(--text); padding:9px 12px; font-size:13px; font-family:inherit; cursor:pointer; }
+  button:active { opacity:.75; }
+  button:disabled { opacity:.45; }
+  button.primary { background:linear-gradient(135deg,#2aabee,#4f7cff); border:none; color:#fff; font-weight:600; }
+  button.small { padding:5px 9px; font-size:12px; border-radius:8px; }
+  button.danger { color:#ffb4b4; border-color:rgba(255,107,107,.4); }
+  .switch { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--line); }
+  .switch:first-of-type { border-top:none; }
+  .switch .txt { min-width:0; }
+  .switch .txt b { font-weight:600; }
+  .switch .txt span { display:block; color:var(--muted); font-size:12px; }
+  .toggle { position:relative; width:46px; height:26px; flex:none; }
+  .toggle input { opacity:0; width:0; height:0; }
+  .toggle .track { position:absolute; inset:0; border-radius:999px; background:#243247; transition:.15s; cursor:pointer; }
+  .toggle .track::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:.15s; }
+  .toggle input:checked + .track { background:var(--accent); }
+  .toggle input:checked + .track::after { transform:translateX(20px); }
+
+  .list { display:flex; flex-direction:column; gap:6px; }
+  .item { display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+  .item .name { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; word-break:break-all; min-width:0; }
+  .item .tag { font-size:11px; color:var(--warn); margin-left:6px; }
+  .empty { color:var(--muted); font-size:12px; padding:4px 0; }
+  pre { margin:0; padding:10px; background:#05080e; border:1px solid var(--line); border-radius:10px; font-size:11px; line-height:1.45; max-height:260px; overflow:auto; white-space:pre-wrap; word-break:break-all; color:#b9c6d8; }
+  .meta { color:var(--muted); font-size:11px; margin-top:8px; line-height:1.6; }
+
+  .mod { border:1px solid var(--line); border-radius:12px; margin-bottom:8px; background:var(--card2); overflow:hidden; }
+  .mod-head { width:100%; display:flex; align-items:center; gap:8px; background:none; border:none; border-radius:0; color:var(--text); padding:10px 12px; text-align:left; font-family:inherit; cursor:pointer; }
+  .mod-head .mtitle { min-width:0; flex:1; }
+  .mod-head .mtitle b { font-size:14px; }
+  .mod-head .mtitle .mid { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11px; color:var(--muted); margin-left:6px; }
+  .mod-head .mmeta { display:block; color:var(--muted); font-size:11px; margin-top:2px; }
+  .mod-head .chev { color:var(--muted); font-size:18px; line-height:1; transition:.15s; flex:none; }
+  .mod.open .mod-head .chev { transform:rotate(90deg); color:var(--accent); }
+  .mod-body { display:none; border-top:1px solid var(--line); padding:8px 12px 10px; }
+  .mod.open .mod-body { display:block; }
+  .mod-tools { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .tag { font-size:11px; padding:1px 6px; border-radius:6px; margin-left:5px; }
+  .tag.crit { color:#ffb4b4; border:1px solid rgba(255,107,107,.4); }
+  .tag.blk { color:var(--muted); border:1px solid var(--line); }
+  .snap { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; align-items:center; border-top:1px dashed var(--line); padding:7px 0; }
+  .snap:first-of-type { border-top:none; }
+  .snap-info { font-size:12px; min-width:0; }
+  .snap-info .sid { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11px; color:var(--muted); }
+  .snap-info .tagline { color:var(--warn); margin-left:6px; }
+  .snap-actions { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+  .check { font-size:12px; color:var(--muted); display:inline-flex; align-items:center; gap:4px; }
+  .toast { position:fixed; left:50%; bottom:140px; transform:translateX(-50%) translateY(20px); background:#1b2a42; border:1px solid var(--line); color:var(--text); padding:9px 14px; border-radius:999px; font-size:13px; opacity:0; transition:.2s; max-width:90vw; text-align:center; z-index:30; pointer-events:none; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .hidden { display:none !important; }
+  .footer { position:fixed; left:0; right:0; bottom:0; z-index:20; background:rgba(7,11,18,.97); border-top:1px solid var(--line); padding:10px 14px calc(8px + env(safe-area-inset-bottom)); }
+  .footer-inner { max-width:820px; margin:0 auto; display:flex; gap:10px; }
+  .foot-btn { flex:1; border:1px solid rgba(70,180,135,.55); background:rgba(25,70,52,.35); color:#9ef0c8; font-size:16px; font-weight:600; border-radius:12px; padding:11px 8px; }
+  .foot-labels { max-width:820px; margin:6px auto 0; display:flex; }
+  .foot-labels span { flex:1; text-align:center; color:var(--muted); font-size:10px; }
+  a.dl { color:#9fe0ff; word-break:break-all; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--err); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>SSQ热安装</h1>
+    <span id="daemonPill" class="pill">检查中…</span>
+  </header>
+  <p class="sub">安装或更新模块后自动应用 · 作者 声声柒</p>
+
+  <section class="acc open" id="secStatus">
+    <button class="acc-head" type="button"><span>状态与操作</span><span class="acc-meta" id="statusMeta"></span><span class="chev">›</span></button>
+    <div class="acc-body">
+      <div class="stats">
+        <div class="stat"><div class="label">待生效</div><div id="pendingCount" class="value">-</div></div>
+        <div class="stat"><div class="label">版本</div><div id="verLabel" class="value">-</div></div>
+        <div class="stat"><div class="label">开机状态</div><div id="bootLabel" class="value">-</div></div>
+        <div class="stat"><div class="label">服务检查</div><div id="verifyLabel" class="value">-</div></div>
+      </div>
+      <div class="row">
+        <button id="applyBtn" class="primary">立即应用</button>
+        <button id="startBtn">启动守护</button>
+        <button id="stopBtn" class="danger">停止守护</button>
+        <button id="refreshBtn">刷新</button>
+      </div>
+      <div id="lastChange" class="meta"></div>
+      <div class="switch">
+        <div class="txt"><b>自动模式</b><span>发现新模块约 2 秒后自动应用</span></div>
+        <label class="toggle"><input id="autoToggle" type="checkbox"><span class="track"></span></label>
+      </div>
+      <div class="switch">
+        <div class="txt"><b>自动重启 Zygote</b><span>Zygisk / LSPosed 装完自动重启界面</span></div>
+        <label class="toggle"><input id="zygoteToggle" type="checkbox"><span class="track"></span></label>
+      </div>
+      <div class="meta">含 system/ 等分区文件时会自动检测 meta-overlayfs 并重挂载。</div>
+    </div>
+  </section>
+
+  <section class="acc" id="secPending">
+    <button class="acc-head" type="button"><span>待生效模块</span><span class="acc-meta" id="pendingMeta">0 个</span><span class="chev">›</span></button>
+    <div class="acc-body"><div id="pendingList" class="list"><div class="empty">加载中…</div></div></div>
+  </section>
+
+  <section class="acc" id="secSkip">
+    <button class="acc-head" type="button"><span>跳过列表</span><span class="acc-meta" id="skipMeta">0 个</span><span class="chev">›</span></button>
+    <div class="acc-body"><div id="skipList" class="list"><div class="empty">加载中…</div></div></div>
+  </section>
+
+  <section class="acc open" id="secSnap">
+    <button class="acc-head" type="button"><span>快照与回滚</span><span class="acc-meta" id="snapMeta"></span><span class="chev">›</span></button>
+    <div class="acc-body">
+      <div class="row" style="margin-bottom:8px">
+        <button id="compareBtn" class="small">对比所选</button>
+        <button id="refreshSnapBtn" class="small">刷新</button>
+        <button id="clearAllSnapBtn" class="small danger">清空全部快照记录</button>
+      </div>
+      <label class="check" style="margin-bottom:6px"><input id="cleanRollback" type="checkbox" checked> 回滚时删除新版本新增的文件（彻底回到快照）</label>
+      <div id="storageInfo" class="meta" style="margin-top:0">加载中…</div>
+      <pre id="compareResult" class="hidden" style="margin:8px 0"></pre>
+      <div id="modulesBox" style="margin-top:10px"><div class="empty">加载中…</div></div>
+      <div class="meta">每个模块默认保留最近 3 版，加锁快照不会被自动清理；模块卡片默认收起，点击展开。回滚会重跑 sepolicy、system.prop 并重启模块服务。</div>
+    </div>
+  </section>
+
+  <section class="acc" id="secExport">
+    <button class="acc-head" type="button"><span>导入与导出</span><span class="acc-meta">下载 / 导入快照</span><span class="chev">›</span></button>
+    <div class="acc-body">
+      <div class="row">
+        <button id="exportAllBtn">导出全部快照</button>
+        <input id="importFile" type="file" accept=".zip,.gz,.tgz" style="max-width:100%">
+      </div>
+      <div id="exportResult" class="meta"></div>
+      <div id="importResult" class="meta"></div>
+      <div class="meta">导出文件会同时放到 /data/adb/hot_install_helper/export/；旧版 busybox 不支持 zip 时自动导出 .tar.gz，导入两者都支持。</div>
+    </div>
+  </section>
+
+  <section class="acc" id="secErrors">
+    <button class="acc-head" type="button"><span>错误日志</span><span class="acc-meta" id="errMeta">0 条</span><span class="chev">›</span></button>
+    <div class="acc-body">
+      <div class="row" style="margin-bottom:8px">
+        <button id="errRefreshBtn" class="small">刷新</button>
+        <button id="errClearBtn" class="small danger">清空</button>
+      </div>
+      <div id="errorList" class="list"><div class="empty">加载中…</div></div>
+      <pre id="errorLog" class="hidden" style="margin-top:8px"></pre>
+    </div>
+  </section>
+
+  <section class="acc" id="secLog">
+    <button class="acc-head" type="button"><span>最近日志</span><span class="acc-meta" id="logMeta">查看 / 清空</span><span class="chev">›</span></button>
+    <div class="acc-body">
+      <pre id="log">加载中…</pre>
+      <div class="row" style="margin-top:8px">
+        <button id="logRefreshBtn" class="small">刷新日志</button>
+        <button id="logClearBtn" class="small danger">清空日志</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <button id="channelBtn" class="foot-btn" type="button">加入频道</button>
+    <button id="updateBtn" class="foot-btn" type="button">版本更新</button>
+  </div>
+  <div class="foot-labels"><span>打开 Telegram 频道</span><span>打开官网</span></div>
+</footer>
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var WEBUI_SH = window.HOTINSTALL_WEBUI_SH || "/data/adb/modules/hot_install_helper/webui.sh";
+  var chain = Promise.resolve();
+  var selected = [];
+  var openModules = {};
+
+  function el(id) { return document.getElementById(id); }
+  function toast(msg) {
+    if (window.ksu && typeof window.ksu.toast === "function") {
+      try { window.ksu.toast(msg); } catch (e) { }
+    }
+    var t = el("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    window.clearTimeout(toast._t);
+    toast._t = window.setTimeout(function () { t.classList.remove("show"); }, 2400);
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function b64utf8(s) {
+    var bytes = new TextEncoder().encode(String(s));
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function bufToB64(buf) {
+    var bytes = new Uint8Array(buf);
+    var bin = "";
+    var step = 0x8000;
+    for (var i = 0; i < bytes.length; i += step) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
+  function rootExec(cmd) {
+    var run = function () {
+      return new Promise(function (resolve, reject) {
+        if (!window.ksu || typeof window.ksu.exec !== "function") {
+          reject(new Error("请从 KernelSU 管理器的 WebUI 打开这个页面"));
+          return;
+        }
+        var name = "__hotinstall_cb_" + Date.now() + "_" + Math.floor(Math.random() * 1e9);
+        var done = false;
+        var timer = window.setTimeout(function () {
+          if (done) return;
+          done = true;
+          try { delete window[name]; } catch (e) { }
+          reject(new Error("命令执行超时"));
+        }, 60000);
+        window[name] = function (code, out, err) {
+          if (done) return;
+          done = true;
+          window.clearTimeout(timer);
+          try { delete window[name]; } catch (e) { }
+          resolve({ code: typeof code === "number" ? code : (code || 0), out: out || "", err: err || "" });
+        };
+        try {
+          window.ksu.exec(cmd, name);
+        } catch (e) {
+          done = true;
+          window.clearTimeout(timer);
+          try { delete window[name]; } catch (x) { }
+          reject(e);
+        }
+      });
+    };
+    var p = chain.then(run, run);
+    chain = p.then(function () { }, function () { });
+    return p;
+  }
+  function shell(args) { return rootExec("sh " + WEBUI_SH + " " + args); }
+  function parseKv(text) {
+    var kv = {};
+    (text || "").split("\n").forEach(function (line) {
+      var i = line.indexOf("=");
+      if (i > 0) kv[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    });
+    return kv;
+  }
+  function fmtTime(epoch) {
+    var n = parseInt(epoch, 10);
+    if (!n) return "";
+    var d = new Date(n * 1000);
+    function p(x) { return (x < 10 ? "0" : "") + x; }
+    return (d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function fmtKb(kb) {
+    var n = parseInt(kb, 10) || 0;
+    if (n >= 1024) return (n / 1024).toFixed(1) + " MB";
+    return n + " KB";
+  }
+
+  async function openUrl(url) {
+    try {
+      if (window.ksu_download && typeof window.ksu_download.openExternal === "function") {
+        window.ksu_download.openExternal(url);
+        return;
+      }
+    } catch (e) { }
+    try {
+      var r = await rootExec("am start --user 0 -a android.intent.action.VIEW -d '" + url + "'");
+      var text = ((r.out || "") + "\n" + (r.err || "")).trim();
+      var failed = false;
+      if (r.code && r.code !== 0) failed = true;
+      if (/(Error:|Failed transaction|Permission Denial|unable to resolve|No activities found|Error type|Exception)/i.test(text)) failed = true;
+      if (!failed) return;
+    } catch (e) { }
+    try { window.open(url, "_blank"); } catch (e) { toast("打开链接失败，请手动访问"); }
+  }
+  function openChannel() {
+    (async function () {
+      try {
+        var r = await rootExec("am start --user 0 -a android.intent.action.VIEW -d 'tg://resolve?domain=SSQDL'");
+        var text = ((r.out || "") + "\n" + (r.err || "")).trim();
+        var failed = false;
+        if (r.code && r.code !== 0) failed = true;
+        if (/(Error:|Failed transaction|Permission Denial|unable to resolve|No activities found|Error type|Exception)/i.test(text)) failed = true;
+        if (!failed) return;
+      } catch (e) { }
+      openUrl("https://t.me/SSQDL");
+    })();
+  }
+  function openUpdate() { openUrl("https://qiqi66013-spec.github.io/ClickFloat/"); }
+
+  function setBusy(v) {
+    ["applyBtn", "startBtn", "stopBtn", "refreshBtn", "logRefreshBtn", "logClearBtn", "autoToggle", "zygoteToggle",
+     "compareBtn", "refreshSnapBtn", "clearAllSnapBtn", "exportAllBtn", "errRefreshBtn", "errClearBtn", "cleanRollback"].forEach(function (id) {
+      var b = el(id); if (b) b.disabled = v;
+    });
+  }
+
+  function bindSkipButtons(box) {
+    Array.prototype.forEach.call(box.querySelectorAll("button[data-skip]"), function (b) {
+      b.addEventListener("click", async function () {
+        var id = b.getAttribute("data-id");
+        var act = b.getAttribute("data-skip") === "add" ? "add-skip" : "del-skip";
+        try {
+          await shell(act + " '" + id.replace(/'/g, "") + "'");
+          await refresh();
+          toast(act === "add-skip" ? "已排除 " + id : "已恢复 " + id);
+        } catch (e) {
+          toast("操作失败：" + (e && e.message ? e.message : e));
+        }
+      });
+    });
+  }
+  function renderPending(text) {
+    var box = el("pendingList");
+    var rows = (text || "").split("\n").filter(function (l) { return l.trim(); });
+    el("pendingMeta").textContent = rows.length + " 个";
+    if (!rows.length) { box.innerHTML = '<div class="empty">没有待生效的模块</div>'; return; }
+    box.innerHTML = rows.map(function (line) {
+      var parts = line.split("|");
+      var id = parts[0], skipped = parts[1] === "1";
+      return '<div class="item"><span class="name">' + escapeHtml(id) +
+        (skipped ? '<span class="tag">已排除</span>' : '') +
+        '</span><button class="small" data-skip="add" data-id="' + escapeHtml(id) + '">排除</button></div>';
+    }).join("");
+    bindSkipButtons(box);
+  }
+  function renderSkip(text) {
+    var box = el("skipList");
+    var rows = (text || "").split("\n").filter(function (l) { return l.trim(); });
+    el("skipMeta").textContent = rows.length + " 个";
+    if (!rows.length) { box.innerHTML = '<div class="empty">没有已排除的模块</div>'; return; }
+    box.innerHTML = rows.map(function (id) {
+      return '<div class="item"><span class="name">' + escapeHtml(id) +
+        '</span><button class="small" data-skip="del" data-id="' + escapeHtml(id) + '">恢复</button></div>';
+    }).join("");
+    bindSkipButtons(box);
+  }
+
+  function renderOverview(text) {
+    var modules = [];
+    var cur = null;
+    (text || "").split("\n").forEach(function (line) {
+      if (!line.trim()) return;
+      var p = line.split("|");
+      if (p[0] === "module") {
+        cur = { id: p[1], name: p[2], version: p[3], count: p[4], size: p[5], critical: p[6] === "1", blacklisted: p[7] === "1", snaps: [] };
+        modules.push(cur);
+      } else if (p[0] === "snap" && cur) {
+        cur.snaps.push({ id: p[1], snap: p[2], version: p[3], created: p[4], size: p[5], locked: p[6] === "1", tag: p[7] || "", checksum: p[8] || "" });
+      }
+    });
+    var box = el("modulesBox");
+    el("snapMeta").textContent = modules.length + " 个模块";
+    if (!modules.length) { box.innerHTML = '<div class="empty">没有可管理的模块</div>'; return; }
+    box.innerHTML = modules.map(function (m) {
+      var tags = "";
+      if (m.critical) tags += '<span class="tag crit">关键模块</span>';
+      if (m.blacklisted) tags += '<span class="tag blk">不自动快照</span>';
+      var isOpen = !!openModules[m.id];
+      var snaps = m.snaps.length ? m.snaps.map(function (s) {
+        var isSel = selected.some(function (x) { return x.id === s.id && x.snap === s.snap; });
+        return '<div class="snap">' +
+          '<label class="check"><input type="checkbox" data-cmp="1" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '"' + (isSel ? ' checked' : '') + '></label>' +
+          '<div class="snap-info"><b>v' + escapeHtml(s.version || "?") + '</b> <span class="sid">' + escapeHtml(s.snap) + '</span>' +
+          '<div>' + fmtTime(s.created) + ' · ' + fmtKb(s.size) + ' · ' + (s.locked ? '已加锁' : '未加锁') +
+          (s.tag ? '<span class="tagline">' + escapeHtml(s.tag) + '</span>' : '') + '</div></div>' +
+          '<div class="snap-actions">' +
+          '<button class="small" data-act="rollback" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '" data-ver="' + escapeHtml(s.version || "") + '">回滚</button>' +
+          '<button class="small" data-act="lock" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '" data-val="' + (s.locked ? "0" : "1") + '">' + (s.locked ? "解锁" : "加锁") + '</button>' +
+          '<button class="small" data-act="tag" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '" data-tag="' + escapeHtml(s.tag) + '">标签</button>' +
+          '<button class="small" data-act="export" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '">导出</button>' +
+          '<button class="small danger" data-act="del" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '">删除</button>' +
+          '</div></div>';
+      }).join("") : '<div class="empty">还没有快照</div>';
+      return '<div class="mod' + (isOpen ? ' open' : '') + '" data-mod="' + escapeHtml(m.id) + '">' +
+        '<button class="mod-head" type="button" data-mod-toggle="' + escapeHtml(m.id) + '">' +
+        '<div class="mtitle"><b>' + escapeHtml(m.name || m.id) + '</b><span class="mid">' + escapeHtml(m.id) + ' v' + escapeHtml(m.version || "?") + '</span>' + tags +
+        '<span class="mmeta">快照 ' + (m.count || 0) + ' 个 · ' + fmtKb(m.size) + '</span></div><span class="chev">›</span></button>' +
+        '<div class="mod-body">' +
+        '<div class="mod-tools"><button class="small primary" data-act="snap" data-id="' + escapeHtml(m.id) + '">手动快照</button>' +
+        '<button class="small" data-act="export-mod" data-id="' + escapeHtml(m.id) + '">导出本模块</button>' +
+        '<button class="small danger" data-act="clear-mod" data-id="' + escapeHtml(m.id) + '">清理未锁</button></div>' +
+        snaps + '</div></div>';
+    }).join("");
+
+    Array.prototype.forEach.call(box.querySelectorAll("button[data-mod-toggle]"), function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-mod-toggle");
+        var card = b.closest(".mod");
+        if (!card) return;
+        var open = !card.classList.contains("open");
+        card.classList.toggle("open", open);
+        if (open) openModules[id] = true; else delete openModules[id];
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("button[data-act]"), function (b) {
+      b.addEventListener("click", function () { onSnapAction(b); });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("input[data-cmp]"), function (cb) {
+      cb.addEventListener("change", function () {
+        var id = cb.getAttribute("data-id"), snap = cb.getAttribute("data-snap");
+        if (cb.checked) {
+          selected.push({ id: id, snap: snap });
+        } else {
+          selected = selected.filter(function (x) { return !(x.id === id && x.snap === snap); });
+        }
+      });
+    });
+  }
+
+  async function onSnapAction(b) {
+    var act = b.getAttribute("data-act");
+    var id = b.getAttribute("data-id");
+    var snap = b.getAttribute("data-snap");
+    try {
+      if (act === "snap") {
+        var tag = window.prompt("快照标签（可选，例如：更新前）", "");
+        if (tag === null) return;
+        var res = await shell("snapshot-create '" + id + "' " + (tag ? "'" + b64utf8(tag) + "'" : "''"));
+        var kv = parseKv(res.out);
+        if (kv.error) { toast("创建失败：" + kv.error); return; }
+        toast("已创建快照 " + (kv.snapshot || ""));
+        await refresh();
+      } else if (act === "lock") {
+        var val = b.getAttribute("data-val");
+        var r = await shell("snapshot-lock '" + id + "' '" + snap + "' " + val);
+        if (r.out.indexOf("error") >= 0) { toast("操作失败"); return; }
+        toast(val === "1" ? "已加锁，不会自动清理" : "已解锁");
+        await refresh();
+      } else if (act === "tag") {
+        var old = b.getAttribute("data-tag") || "";
+        var nt = window.prompt("快照标签（留空清除）", old);
+        if (nt === null) return;
+        var rr = await shell("snapshot-tag '" + id + "' '" + snap + "' " + (nt ? "'" + b64utf8(nt) + "'" : "''"));
+        if (rr.out.indexOf("error") >= 0) { toast("标签保存失败"); return; }
+        toast("标签已保存");
+        await refresh();
+      } else if (act === "del") {
+        if (!window.confirm("确定删除快照 " + snap + " 吗？删除后不可恢复。")) return;
+        var rd = await shell("snapshot-delete '" + id + "' '" + snap + "'");
+        if (rd.out.indexOf("error=locked") >= 0) { toast("已加锁的快照不能删除，请先解锁"); return; }
+        if (rd.out.indexOf("error") >= 0) { toast("删除失败"); return; }
+        toast("已删除快照");
+        await refresh();
+      } else if (act === "rollback") {
+        var ver = b.getAttribute("data-ver") || "?";
+        var conflicts = "";
+        try {
+          var ccr = await shell("conflict-check '" + id + "' '" + snap + "'");
+          var ckv = parseKv(ccr.out);
+          var cnum = parseInt(ckv.conflict || "0", 10) || 0;
+          if (cnum > 0) {
+            var clines = (ccr.out || "").split("\n").filter(function (x) {
+              return x.indexOf("prop|") === 0 || x.indexOf("sysfile|") === 0;
+            });
+            conflicts = "\n\n⚠ 发现 " + cnum + " 项与其他模块的冲突/重复：\n" +
+              clines.slice(0, 8).map(function (x) {
+                var p = x.split("|");
+                return (p[0] === "prop" ? "属性 " + p[1] : "文件 " + p[1]) + " 与模块 " + p[2] + " 重复";
+              }).join("\n") + (clines.length > 8 ? "\n…" : "");
+          }
+        } catch (e) { }
+        var clean = el("cleanRollback").checked ? "1" : "0";
+        var promptText = "确定把模块 " + id + " 回滚到 " + snap + "（v" + ver + "）吗？\n" +
+          (clean === "1" ? "将删除新版本新增的文件，彻底回到快照状态。" : "将保留新版本新增的文件（仅覆盖快照内文件）。") +
+          "\n当前版本会先自动快照保存。" + conflicts;
+        if (!window.confirm(promptText)) return;
+        var rb = await shell("rollback '" + id + "' '" + snap + "' confirm " + clean);
+        var rkv = parseKv(rb.out);
+        if (rkv.rc === "0") { toast("已回滚到 " + snap); await refresh(); }
+        else if (rkv.rc === "2") { toast("关键模块回滚需要确认"); }
+        else { toast("回滚失败，请查看日志"); }
+      } else if (act === "export") {
+        await doExport("export-snap '" + id + "' '" + snap + "'");
+      } else if (act === "export-mod") {
+        await doExport("export '" + id + "'");
+      } else if (act === "clear-mod") {
+        if (!window.confirm("清理模块 " + id + " 的所有未加锁快照？")) return;
+        var rc = await shell("clear-snapshots '" + id + "'");
+        var ckv2 = parseKv(rc.out);
+        toast("已清理 " + (ckv2.deleted || 0) + " 个快照，释放 " + fmtKb(ckv2.freed_kb));
+        await refresh();
+      }
+    } catch (e) {
+      toast("操作失败：" + (e && e.message ? e.message : e));
+    }
+  }
+
+  async function doExport(cmd) {
+    var r = await shell(cmd);
+    var kv = parseKv(r.out);
+    if (kv.error || !kv.url) { el("exportResult").textContent = "导出失败：" + (kv.error || r.out || ""); toast("导出失败"); return; }
+    el("exportResult").innerHTML = '已导出：<a class="dl" href="' + escapeHtml(kv.url) + '" download="' + escapeHtml(kv.name || "") + '">' + escapeHtml(kv.name || kv.url) + '</a> · ' + fmtKb(kv.size_kb) + '<br>本机路径：' + escapeHtml(kv.file || "");
+    toast("导出完成，点击链接下载");
+  }
+
+  async function importSelectedFile(file) {
+    if (!file) return;
+    el("importResult").textContent = "正在导入 " + file.name + " …";
+    try {
+      var rb = await shell("import-begin");
+      if (rb.out.indexOf("ok") < 0) throw new Error("初始化失败");
+      var CHUNK = 131072;
+      for (var off = 0; off < file.size; off += CHUNK) {
+        var buf = await file.slice(off, off + CHUNK).arrayBuffer();
+        var b64 = bufToB64(buf);
+        var r = await shell("import-chunk " + b64);
+        if (r.out.indexOf("ok") < 0) throw new Error("写入失败");
+        el("importResult").textContent = "正在导入 " + file.name + " … " + Math.min(file.size, off + CHUNK) + " / " + file.size;
+      }
+      var fin = await shell("import-finish");
+      var kv = parseKv(fin.out);
+      if (kv.error) throw new Error(kv.error);
+      el("importResult").textContent = "导入完成：新增 " + (kv.imported || 0) + " 个快照，跳过 " + (kv.skipped || 0) + " 个";
+      toast("快照导入完成");
+      await refresh();
+    } catch (e) {
+      el("importResult").textContent = "导入失败：" + (e && e.message ? e.message : e);
+      toast("导入失败");
+    } finally {
+      el("importFile").value = "";
+    }
+  }
+
+  function renderErrors(text) {
+    var box = el("errorList");
+    var rows = (text || "").split("\n").filter(function (l) { return l.trim(); });
+    el("errMeta").textContent = rows.length + " 条";
+    if (!rows.length) { box.innerHTML = '<div class="empty">没有错误日志</div>'; return; }
+    box.innerHTML = rows.map(function (line) {
+      var p = line.split("|");
+      var name = p[1] || "";
+      return '<div class="item"><span class="name">' + escapeHtml(name) + '</span>' +
+        '<span><button class="small" data-err="' + escapeHtml(name) + '">查看</button></span></div>';
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll("button[data-err]"), function (b) {
+      b.addEventListener("click", async function () {
+        var name = b.getAttribute("data-err");
+        try {
+          var r = await shell("error-view '" + name.replace(/'/g, "") + "'");
+          var pre = el("errorLog");
+          pre.textContent = r.out || "（空）";
+          pre.classList.remove("hidden");
+        } catch (e) { toast("读取失败"); }
+      });
+    });
+  }
+
+  async function refresh() {
+    try {
+      var st = await shell("status");
+      var kv = parseKv(st.out);
+      var running = kv.daemon === "1";
+      var pill = el("daemonPill");
+      pill.textContent = running ? "守护进程运行中" : "守护进程已停止";
+      pill.className = "pill " + (running ? "ok" : "bad");
+      el("pendingCount").textContent = kv.pending || "0";
+      el("verLabel").textContent = "v" + (kv.version || "-");
+      el("autoToggle").checked = kv.auto !== "0";
+      el("zygoteToggle").checked = kv.zygote === "1";
+      el("verifyLabel").textContent = kv.verify || "0";
+      el("statusMeta").textContent = kv.last_changed ? ("最近变更：" + kv.last_changed) : "";
+      var boot = kv.boot || "ok";
+      var bootEl = el("bootLabel");
+      if (boot === "waiting") { bootEl.textContent = "等待完成"; bootEl.className = "value warn"; }
+      else if (boot === "failed") { bootEl.textContent = "已兜底"; bootEl.className = "value bad"; }
+      else { bootEl.textContent = "正常"; bootEl.className = "value ok"; }
+      el("lastChange").textContent = "";
+
+      var p = await shell("pending");
+      renderPending(p.out);
+      var s = await shell("skip-list");
+      renderSkip(s.out);
+      var l = await shell("log");
+      var pre = el("log");
+      pre.textContent = (l.out || "").trim() || "暂无日志";
+      pre.scrollTop = pre.scrollHeight;
+      var er = await shell("errors");
+      renderErrors(er.out);
+
+      var ov = await shell("snapshot-overview");
+      renderOverview(ov.out);
+      var storage = await shell("storage");
+      var skv = parseKv(storage.out);
+      var limitLine = (storage.out || "").split("\n").filter(function (x) { return x.indexOf("limits|") === 0; })[0] || "";
+      var lp = limitLine.split("|");
+      el("storageInfo").textContent = "快照总占用：" + fmtKb(skv.total || 0) + " · 每模块保留 " + (lp[1] || "3") + " 版 · 上限 " + (lp[2] || "200") + " MB";
+    } catch (e) {
+      toast("刷新失败：" + (e && e.message ? e.message : e));
+    }
+  }
+
+  async function doAction(fn, msg) {
+    setBusy(true);
+    try {
+      await fn();
+      await refresh();
+      toast(msg);
+    } catch (e) {
+      toast("操作失败：" + (e && e.message ? e.message : e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".acc-head"), function (h) {
+    h.addEventListener("click", function () {
+      h.parentElement.classList.toggle("open");
+    });
+  });
+
+  el("applyBtn").addEventListener("click", function () {
+    doAction(function () { return shell("apply"); }, "已执行应用，请查看日志");
+  });
+  el("startBtn").addEventListener("click", function () {
+    doAction(function () { return shell("start"); }, "守护进程已启动");
+  });
+  el("stopBtn").addEventListener("click", function () {
+    doAction(function () { return shell("stop"); }, "守护进程已停止");
+  });
+  el("refreshBtn").addEventListener("click", function () {
+    doAction(function () { return Promise.resolve(); }, "已刷新");
+  });
+  el("logRefreshBtn").addEventListener("click", function () {
+    doAction(function () { return Promise.resolve(); }, "日志已刷新");
+  });
+  el("logClearBtn").addEventListener("click", function () {
+    doAction(function () { return shell("clear-log"); }, "日志已清空");
+  });
+  el("refreshSnapBtn").addEventListener("click", function () {
+    selected = [];
+    el("compareResult").classList.add("hidden");
+    doAction(function () { return Promise.resolve(); }, "快照已刷新");
+  });
+  el("clearAllSnapBtn").addEventListener("click", async function () {
+    if (!window.confirm("确定清空全部快照记录吗？包括已加锁的快照，清空后无法恢复。")) return;
+    if (!window.confirm("再次确认：所有历史快照都会被删除，模块本身不受影响。继续？")) return;
+    try {
+      var r = await shell("clear-all-snapshots");
+      var kv = parseKv(r.out);
+      selected = [];
+      await refresh();
+      toast("已清空快照记录（" + (kv.deleted || 0) + " 个）");
+    } catch (e) { toast("清空失败"); }
+  });
+  el("compareBtn").addEventListener("click", async function () {
+    if (selected.length !== 2) { toast("请勾选同一模块的两个快照"); return; }
+    if (selected[0].id !== selected[1].id) { toast("请选择同一个模块的两个快照"); return; }
+    try {
+      var r = await shell("compare '" + selected[0].id + "' '" + selected[0].snap + "' '" + selected[1].snap + "'");
+      var kv = parseKv(r.out);
+      var lines = (r.out || "").split("\n").filter(function (x) { return x && x.indexOf("=") < 0; });
+      var out = [];
+      if (kv.version_a || kv.version_b) out.push("版本：" + (kv.version_a || "?") + " → " + (kv.version_b || "?"));
+      if (kv.size_a || kv.size_b) out.push("大小：" + fmtKb(kv.size_a) + " → " + fmtKb(kv.size_b) + "（" + ((parseInt(kv.size_b, 10) || 0) - (parseInt(kv.size_a, 10) || 0)) + " KB）");
+      lines.forEach(function (ln) {
+        var f = ln.split("\t");
+        if (f[0] === "added") out.push("＋ 新增 " + f[1] + " (" + (parseInt(f[2], 10) || 0) + " 字节)");
+        else if (f[0] === "deleted") out.push("－ 删除 " + f[1]);
+        else if (f[0] === "changed") out.push("≈ 大小变化 " + f[1] + "：" + f[2] + " → " + f[3] + " 字节");
+      });
+      if (!out.length) out.push("两个快照内容没有差异");
+      var pre = el("compareResult");
+      pre.textContent = out.join("\n");
+      pre.classList.remove("hidden");
+      if (kv.error) toast("对比失败：" + kv.error);
+    } catch (e) { toast("对比失败"); }
+  });
+  el("exportAllBtn").addEventListener("click", function () {
+    doAction(function () { return doExport("export all"); }, "导出完成");
+  });
+  el("importFile").addEventListener("change", function (ev) {
+    var f = ev.target.files && ev.target.files[0];
+    importSelectedFile(f);
+  });
+  el("errRefreshBtn").addEventListener("click", function () {
+    doAction(function () { return Promise.resolve(); }, "错误日志已刷新");
+  });
+  el("errClearBtn").addEventListener("click", function () {
+    if (!window.confirm("清空所有错误日志？")) return;
+    doAction(function () { return shell("error-clear"); }, "错误日志已清空");
+  });
+  el("autoToggle").addEventListener("change", function () {
+    var v = this.checked ? "1" : "0";
+    var msg = this.checked ? "已开启自动模式" : "已关闭自动模式";
+    doAction(function () { return shell("set-auto " + v); }, msg);
+  });
+  el("zygoteToggle").addEventListener("change", function () {
+    var v = this.checked ? "1" : "0";
+    var msg = this.checked ? "已开启自动重启 Zygote" : "已关闭自动重启 Zygote";
+    doAction(function () { return shell("set-zygote " + v); }, msg);
+  });
+  el("channelBtn").addEventListener("click", openChannel);
+  el("updateBtn").addEventListener("click", openUpdate);
+
+  refresh();
+})();
+</script>
+</body>
+</html>

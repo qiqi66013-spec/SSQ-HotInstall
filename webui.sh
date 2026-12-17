@@ -1,0 +1,355 @@
+#!/system/bin/sh
+# 供 KernelSU WebUI 调用的小工具：状态、快照、回滚、导入导出、日志等
+MODDIR=${0%/*}
+. "$MODDIR/bin/common.sh"
+
+clean_field() {
+    printf '%s' "$1" | tr -d '\r\n|'
+}
+
+_b64_tag() {
+    printf '%s' "$1" | "$BB" base64 -d 2>/dev/null | tr -d '\r\n'
+}
+
+snapshot_overview() {
+    for _od in "$MODULES_DIR"/*; do
+        [ -d "$_od" ] || continue
+        _oid=${_od##*/}
+        [ "$_oid" = "$MODULE_ID" ] && continue
+        [ -f "$_od/module.prop" ] || continue
+        _oname=$(clean_field "$(module_prop_val "$_od" name)")
+        _over=$(clean_field "$(module_prop_val "$_od" version)")
+        _ocrit=0
+        is_critical "$_oid" && _ocrit=1
+        _oblk=0
+        is_snapshot_blacklisted "$_oid" && _oblk=1
+        _ocnt=0
+        _osize=0
+        if [ -d "$SNAP_ROOT/$_oid" ]; then
+            for _os in "$SNAP_ROOT/$_oid"/*; do
+                [ -d "$_os" ] || continue
+                _ocnt=$((_ocnt + 1))
+                _osz=$(snapshot_meta_field "$_os" size_kb)
+                case "$_osz" in ''|*[!0-9]*) _osz=0 ;; esac
+                _osize=$((_osize + _osz))
+            done
+        fi
+        echo "module|$_oid|$_oname|$_over|$_ocnt|$_osize|$_ocrit|$_oblk"
+        [ -d "$SNAP_ROOT/$_oid" ] || continue
+        for _os in $(ls -1 "$SNAP_ROOT/$_oid" 2>/dev/null | "$BB" sort -r); do
+            _osd="$SNAP_ROOT/$_oid/$_os"
+            [ -d "$_osd" ] || continue
+            _over2=$(clean_field "$(snapshot_meta_field "$_osd" version)")
+            _ocreated=$(snapshot_meta_field "$_osd" created)
+            _osz=$(snapshot_meta_field "$_osd" size_kb)
+            _osum=$(snapshot_meta_field "$_osd" checksum)
+            _olock=0
+            [ -f "$_osd/locked" ] && _olock=1
+            _otag=""
+            [ -f "$_osd/tag" ] && _otag=$(clean_field "$(cat "$_osd/tag" 2>/dev/null)")
+            echo "snap|$_oid|$_os|$_over2|$_ocreated|$_osz|$_olock|$_otag|$_osum"
+        done
+    done
+}
+
+compare_snapshots() {
+    _cmid=$1
+    _cma=$2
+    _cmb=$3
+    valid_id "$_cmid" || { echo "error=bad_id"; return 1; }
+    for _cmx in "$_cma" "$_cmb"; do
+        case "$_cmx" in ''|*[!A-Za-z0-9._-]*|.*) echo "error=bad_snapshot"; return 1 ;; esac
+    done
+    _cma_dir="$SNAP_ROOT/$_cmid/$_cma/module"
+    _cmb_dir="$SNAP_ROOT/$_cmid/$_cmb/module"
+    [ -d "$_cma_dir" ] && [ -d "$_cmb_dir" ] || { echo "error=missing"; return 1; }
+    echo "version_a=$(snapshot_meta_field "$SNAP_ROOT/$_cmid/$_cma" version)"
+    echo "version_b=$(snapshot_meta_field "$SNAP_ROOT/$_cmid/$_cmb" version)"
+    echo "size_a=$(dir_kb "$_cma_dir")"
+    echo "size_b=$(dir_kb "$_cmb_dir")"
+    _cmtmp="$HELPER_DIR/tmp/cmp.$$"
+    rm -rf "$_cmtmp" 2>/dev/null
+    mkdir -p "$_cmtmp" 2>/dev/null || return 1
+    ( cd "$_cma_dir" && "$BB" find . -type f 2>/dev/null | while IFS= read -r _cf; do
+        _cs=$("$BB" stat -c %s "$_cf" 2>/dev/null)
+        printf '%s\t%s\n' "$_cf" "$_cs"
+      done | "$BB" sort ) > "$_cmtmp/a"
+    ( cd "$_cmb_dir" && "$BB" find . -type f 2>/dev/null | while IFS= read -r _cf; do
+        _cs=$("$BB" stat -c %s "$_cf" 2>/dev/null)
+        printf '%s\t%s\n' "$_cf" "$_cs"
+      done | "$BB" sort ) > "$_cmtmp/b"
+    awk -F'\t' '
+        NR==FNR { a[$1]=$2; next }
+        { b[$1]=$2 }
+        END {
+            for (p in b) if (!(p in a)) print "added\t" p "\t" b[p]
+            for (p in a) if (!(p in b)) print "deleted\t" p "\t" a[p]
+            for (p in a) if ((p in b) && a[p] != b[p]) print "changed\t" p "\t" a[p] "\t" b[p]
+        }' "$_cmtmp/a" "$_cmtmp/b" | "$BB" sort -k2
+    rm -rf "$_cmtmp" 2>/dev/null
+    return 0
+}
+
+cmd=${1:-}
+
+case "$cmd" in
+    status)
+        refresh_status
+        cat "$STATUS_FILE" 2>/dev/null
+        ;;
+    pending)
+        for _d in "$UPDATE_DIR"/*; do
+            [ -d "$_d" ] || continue
+            _id=${_d##*/}
+            [ "$_id" = "$MODULE_ID" ] && continue
+            [ -f "$SKIP_DIR/$_id" ] && _skip=1 || _skip=0
+            echo "$_id|$_skip"
+        done
+        ;;
+    skip-list)
+        for _f in "$SKIP_DIR"/*; do
+            [ -f "$_f" ] && echo "${_f##*/}"
+        done
+        ;;
+    add-skip)
+        _id=${2:-}
+        valid_id "$_id" || { echo "invalid id"; exit 1; }
+        : > "$SKIP_DIR/$_id"
+        echo "ok"
+        ;;
+    del-skip)
+        _id=${2:-}
+        valid_id "$_id" || { echo "invalid id"; exit 1; }
+        rm -f "$SKIP_DIR/$_id"
+        echo "ok"
+        ;;
+    apply)
+        "$BB" sh "$MODULE_DIR/bin/hot_apply.sh" >/dev/null 2>&1
+        echo "rc=$?"
+        ;;
+    start)
+        "$BB" sh "$MODULE_DIR/bin/start_daemon.sh" >/dev/null 2>&1
+        echo "ok"
+        ;;
+    stop)
+        if [ -f "$PID_FILE" ]; then
+            _p=$(cat "$PID_FILE" 2>/dev/null)
+            [ -n "$_p" ] && kill "$_p" 2>/dev/null
+        fi
+        rm -f "$PID_FILE" 2>/dev/null
+        rm -rf "$LOCK_DIR" 2>/dev/null
+        echo "ok"
+        ;;
+    set-auto)
+        case "${2:-}" in
+            1) rm -f "$NO_AUTO_FILE" ;;
+            0) : > "$NO_AUTO_FILE" ;;
+            *) echo "bad value"; exit 1 ;;
+        esac
+        refresh_status
+        echo "ok"
+        ;;
+    set-zygote)
+        case "${2:-}" in
+            1) : > "$AUTO_ZYGOTE_FILE" ;;
+            0) rm -f "$AUTO_ZYGOTE_FILE" ;;
+            *) echo "bad value"; exit 1 ;;
+        esac
+        refresh_status
+        echo "ok"
+        ;;
+    log)
+        tail -n 120 "$LOG_FILE" 2>/dev/null
+        ;;
+    clear-log)
+        : > "$LOG_FILE"
+        echo "ok"
+        ;;
+    selfcheck)
+        selfcheck
+        ;;
+    version)
+        echo "$MODULE_VERSION"
+        ;;
+
+    # ===== 快照 / 回滚 =====
+    snapshot-overview)
+        snapshot_overview
+        ;;
+    snapshot-create)
+        _sid=${2:-}
+        valid_id "$_sid" || { echo "error=bad_id"; exit 1; }
+        [ -d "$MODULES_DIR/$_sid" ] || { echo "error=missing_module"; exit 1; }
+        _stag=""
+        [ -n "${3:-}" ] && _stag=$(_b64_tag "$3")
+        _sid_new=$(snapshot_create "$_sid" "$MODULES_DIR/$_sid" "$_stag" 0 "manual" 2>/dev/null)
+        if [ -n "$_sid_new" ]; then
+            echo "snapshot=$_sid_new"
+        else
+            echo "error=create_failed"
+            exit 1
+        fi
+        ;;
+    snapshot-delete)
+        _sid=${2:-}
+        _ssnap=${3:-}
+        valid_id "$_sid" || { echo "error=bad_id"; exit 1; }
+        case "$_ssnap" in ''|*[!A-Za-z0-9._-]*|.*) echo "error=bad_snapshot"; exit 1 ;; esac
+        _ssd="$SNAP_ROOT/$_sid/$_ssnap"
+        [ -d "$_ssd" ] || { echo "error=missing"; exit 1; }
+        [ -f "$_ssd/locked" ] && { echo "error=locked"; exit 1; }
+        rm -rf "$_ssd" 2>/dev/null
+        rmdir "$SNAP_ROOT/$_sid" 2>/dev/null || true
+        echo "ok"
+        ;;
+    snapshot-lock)
+        _sid=${2:-}
+        _ssnap=${3:-}
+        _sval=${4:-}
+        snapshot_lock_set "$_sid" "$_ssnap" "$_sval" || { echo "error=lock_failed"; exit 1; }
+        echo "ok"
+        ;;
+    snapshot-tag)
+        _sid=${2:-}
+        _ssnap=${3:-}
+        valid_id "$_sid" || { echo "error=bad_id"; exit 1; }
+        case "$_ssnap" in ''|*[!A-Za-z0-9._-]*|.*) echo "error=bad_snapshot"; exit 1 ;; esac
+        _ssd="$SNAP_ROOT/$_sid/$_ssnap"
+        [ -d "$_ssd" ] || { echo "error=missing"; exit 1; }
+        _stag=""
+        [ -n "${4:-}" ] && _stag=$(_b64_tag "$4")
+        printf '%s' "$_stag" > "$_ssd/tag" 2>/dev/null
+        echo "ok"
+        ;;
+    rollback)
+        _sid=${2:-}
+        _ssnap=${3:-}
+        _sconfirm=${4:-}
+        _sclean=${5:-1}
+        rollback_module "$_sid" "$_ssnap" "$_sconfirm" "$_sclean" >/dev/null 2>&1
+        echo "rc=$?"
+        ;;
+    conflict-check)
+        conflict_check "${2:-}" "${3:-}"
+        ;;
+    compare)
+        compare_snapshots "${2:-}" "${3:-}" "${4:-}"
+        ;;
+    storage)
+        _stot=0
+        for _sm in "$SNAP_ROOT"/*; do
+            [ -d "$_sm" ] || continue
+            _sid=${_sm##*/}
+            _sk=0
+            _sc=0
+            for _ss in "$_sm"/*; do
+                [ -d "$_ss" ] || continue
+                _sc=$((_sc + 1))
+                _skz=$(snapshot_meta_field "$_ss" size_kb)
+                case "$_skz" in ''|*[!0-9]*) _skz=0 ;; esac
+                _sk=$((_sk + _skz))
+            done
+            _stot=$((_stot + _sk))
+            echo "module|$_sid|$_sc|$_sk"
+        done
+        echo "total|$_stot"
+        echo "limits|$SNAP_KEEP|$SNAP_MAX_MB"
+        ;;
+    clear-snapshots)
+        _starget=${2:-all}
+        _sdel=0
+        _sfreed=0
+        _slist=""
+        if [ "$_starget" = "all" ]; then
+            for _sm in "$SNAP_ROOT"/*; do [ -d "$_sm" ] && _slist="$_slist $_sm"; done
+        else
+            valid_id "$_starget" || { echo "error=bad_id"; exit 1; }
+            [ -d "$SNAP_ROOT/$_starget" ] && _slist="$SNAP_ROOT/$_starget"
+        fi
+        for _sm in $_slist; do
+            for _ss in "$_sm"/*; do
+                [ -d "$_ss" ] || continue
+                [ -f "$_ss/locked" ] && continue
+                _skz=$(snapshot_meta_field "$_ss" size_kb)
+                case "$_skz" in ''|*[!0-9]*) _skz=0 ;; esac
+                _sfreed=$((_sfreed + _skz))
+                rm -rf "$_ss" 2>/dev/null && _sdel=$((_sdel + 1))
+            done
+            rmdir "$_sm" 2>/dev/null || true
+        done
+        echo "deleted=$_sdel"
+        echo "freed_kb=$_sfreed"
+        ;;
+    clear-all-snapshots)
+        # 清空全部快照记录（包括已加锁的），用于“回到干净状态”
+        _cad=0
+        for _casd in "$SNAP_ROOT"/*; do
+            [ -d "$_casd" ] || continue
+            for _cas in "$_casd"/*; do
+                [ -d "$_cas" ] || continue
+                rm -rf "$_cas" 2>/dev/null && _cad=$((_cad + 1))
+            done
+            rmdir "$_casd" 2>/dev/null || true
+        done
+        rm -rf "$SNAP_ROOT"/* 2>/dev/null
+        echo "deleted=$_cad"
+        ;;
+
+    # ===== 导入导出 =====
+    export)
+        export_snapshots "${2:-all}"
+        ;;
+    export-snap)
+        export_snapshot "${2:-}" "${3:-}"
+        ;;
+    import-begin)
+        mkdir -p "$EXPORT_DIR" 2>/dev/null
+        rm -f "$EXPORT_DIR/import.tmp" 2>/dev/null
+        : > "$EXPORT_DIR/import.tmp"
+        echo "ok"
+        ;;
+    import-chunk)
+        _ichunk=${2:-}
+        mkdir -p "$EXPORT_DIR" 2>/dev/null
+        if printf '%s' "$_ichunk" | "$BB" base64 -d >> "$EXPORT_DIR/import.tmp" 2>/dev/null; then
+            echo "ok"
+        else
+            echo "error=decode"
+            exit 1
+        fi
+        ;;
+    import-finish)
+        import_archive "$EXPORT_DIR/import.tmp" > "$HELPER_DIR/.import_result.$$" 2>/dev/null
+        _irc=$?
+        cat "$HELPER_DIR/.import_result.$$" 2>/dev/null
+        rm -f "$HELPER_DIR/.import_result.$$" "$EXPORT_DIR/import.tmp" 2>/dev/null
+        exit $_irc
+        ;;
+
+    # ===== 错误日志 =====
+    errors)
+        for _ef in $(ls -1t "$ERROR_DIR" 2>/dev/null); do
+            [ -f "$ERROR_DIR/$_ef" ] || continue
+            _esz=$(wc -c < "$ERROR_DIR/$_ef" 2>/dev/null)
+            _emt=$("$BB" stat -c %Y "$ERROR_DIR/$_ef" 2>/dev/null)
+            echo "error|$_ef|$_emt|$_esz"
+        done
+        ;;
+    error-view)
+        _ef=${2:-}
+        case "$_ef" in
+            ''|*/*|*..*|.*) echo "error=bad_file"; exit 1 ;;
+        esac
+        [ -f "$ERROR_DIR/$_ef" ] || { echo "error=missing"; exit 1; }
+        cat "$ERROR_DIR/$_ef" 2>/dev/null
+        ;;
+    error-clear)
+        rm -f "$ERROR_DIR"/* 2>/dev/null
+        echo "ok"
+        ;;
+
+    *)
+        echo "unknown command"
+        exit 1
+        ;;
+esac
