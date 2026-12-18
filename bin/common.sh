@@ -11,7 +11,7 @@ METAMODULE_DIR=$ADB_DIR/metamodule
 
 MODULE_ID=hot_install_helper
 MODULE_DIR=$MODULES_DIR/$MODULE_ID
-MODULE_VERSION=1.8
+MODULE_VERSION=1.9
 HELPER_DIR=${KSU_HELPER_DIR:-$ADB_DIR/hot_install_helper}
 STATE_DIR=$HELPER_DIR/state
 TRASH_DIR=$HELPER_DIR/trash
@@ -28,6 +28,8 @@ STATUS_FILE=$HELPER_DIR/status
 BOOT_STATE=$HELPER_DIR/boot.state
 LAST_GOOD=$HELPER_DIR/last_good.list
 PENDING_BOOT=$HELPER_DIR/pending_boot
+RESCUE_STATE=$HELPER_DIR/rescue.state
+RESCUE_DISABLED_LIST=$HELPER_DIR/rescue_disabled.list
 SNAPSHOT_BLACKLIST_FILE=$HELPER_DIR/snapshot_blacklist
 LOG_MAX=131072
 APPLY=$MODULE_DIR/bin/hot_apply.sh
@@ -41,7 +43,9 @@ SNAP_KEEP=3
 SNAP_MAX_MB=200
 SERVICE_TIMEOUT=120
 BOOT_TIMEOUT=180
+RESCUE_FAIL_LIMIT=3
 CRITICAL_MODULES="tgproxy hot_install_helper"
+RESCUE_WHITELIST="tgproxy hot_install_helper"
 SNAPSHOT_BLACKLIST=""
 [ -f "$HELPER_DIR/config" ] && . "$HELPER_DIR/config"
 
@@ -165,6 +169,14 @@ refresh_status() {
     if [ -f "$PENDING_BOOT" ]; then
         _lc=$(tail -n 1 "$PENDING_BOOT" 2>/dev/null | cut -d'|' -f1)
     fi
+    _rfail=0
+    _rres=ok
+    if [ -f "$RESCUE_STATE" ]; then
+        _rfail=$(sed -n 's/^fail_streak=//p' "$RESCUE_STATE" 2>/dev/null | head -n 1)
+        case "$_rfail" in ''|*[!0-9]*) _rfail=0 ;; esac
+        _rres=$(sed -n 's/^last_result=//p' "$RESCUE_STATE" 2>/dev/null | head -n 1)
+        [ -n "$_rres" ] || _rres=ok
+    fi
     {
         echo "version=$MODULE_VERSION"
         echo "daemon=$_dr"
@@ -174,6 +186,8 @@ refresh_status() {
         echo "boot=$_bs"
         echo "verify=$_vc"
         echo "last_changed=$_lc"
+        echo "rescue_fail=$_rfail"
+        echo "rescue_result=$_rres"
         echo "updated=$(date +%s)"
     } > "$STATUS_FILE" 2>/dev/null
 }
@@ -907,6 +921,78 @@ read_boot_id() {
     cat /proc/sys/kernel/random/boot_id 2>/dev/null || awk '{print $1}' /proc/uptime 2>/dev/null
 }
 
+# ===== 神仙救砖 =====
+rescue_state_write() {
+    {
+        echo "fail_streak=$1"
+        echo "last_result=$2"
+        echo "updated=$(date +%s)"
+    } > "$RESCUE_STATE" 2>/dev/null
+}
+
+rescue_state_get() {
+    [ -f "$RESCUE_STATE" ] || return 0
+    sed -n "s/^$1=//p" "$RESCUE_STATE" 2>/dev/null | head -n 1
+}
+
+rescue_is_whitelisted() {
+    _rwi=$1
+    [ "$_rwi" = "$MODULE_ID" ] && return 0
+    case " $RESCUE_WHITELIST " in
+        *" $_rwi "*) return 0 ;;
+    esac
+    [ -f "$HELPER_DIR/rescue_whitelist" ] && grep -Fxq "$_rwi" "$HELPER_DIR/rescue_whitelist" 2>/dev/null
+}
+
+# 禁用所有非白名单模块；记录本次被救砖禁用的模块，方便之后一键恢复
+rescue_disable_all() {
+    _rsn=$1
+    _rlist="$RESCUE_DISABLED_LIST.tmp.$$"
+    if [ -f "$RESCUE_DISABLED_LIST" ]; then
+        cp -f "$RESCUE_DISABLED_LIST" "$_rlist" 2>/dev/null
+    else
+        : > "$_rlist"
+    fi
+    _rcnt=0
+    for _rsd in "$MODULES_DIR"/*; do
+        [ -d "$_rsd" ] || continue
+        [ -f "$_rsd/module.prop" ] || continue
+        _rsid=${_rsd##*/}
+        [ -f "$_rsd/remove" ] && continue
+        rescue_is_whitelisted "$_rsid" && continue
+        if [ ! -f "$_rsd/disable" ]; then
+            : > "$_rsd/disable" 2>/dev/null
+            _rcnt=$((_rcnt + 1))
+        fi
+        if ! grep -Fxq "$_rsid" "$_rlist" 2>/dev/null; then
+            printf '%s\n' "$_rsid" >> "$_rlist"
+        fi
+    done
+    mv -f "$_rlist" "$RESCUE_DISABLED_LIST" 2>/dev/null
+    logonly "神仙救砖：已禁用 $_rcnt 个非白名单模块（$_rsn）"
+    refresh_status
+    return 0
+}
+
+rescue_restore_disabled() {
+    [ -f "$RESCUE_DISABLED_LIST" ] || return 0
+    _rrcnt=0
+    while IFS= read -r _rrid; do
+        [ -n "$_rrid" ] || continue
+        valid_id "$_rrid" || continue
+        _rrd="$MODULES_DIR/$_rrid"
+        [ -d "$_rrd" ] || continue
+        [ -f "$_rrd/remove" ] && continue
+        if [ -f "$_rrd/disable" ]; then
+            rm -f "$_rrd/disable" 2>/dev/null && _rrcnt=$((_rrcnt + 1))
+        fi
+    done < "$RESCUE_DISABLED_LIST"
+    rm -f "$RESCUE_DISABLED_LIST" 2>/dev/null
+    logonly "神仙救砖：已恢复 $_rrcnt 个被救砖禁用的模块"
+    refresh_status
+    return 0
+}
+
 mark_boot_ok() {
     _tmp="$LAST_GOOD.tmp.$$"
     : > "$_tmp"
@@ -920,6 +1006,7 @@ mark_boot_ok() {
     done
     mv -f "$_tmp" "$LAST_GOOD" 2>/dev/null
     rm -f "$PENDING_BOOT" 2>/dev/null
+    rescue_state_write 0 ok
     logonly "开机完成：已记录上次成功启动的模块清单（$(wc -l < "$LAST_GOOD" 2>/dev/null) 个）"
 }
 
@@ -932,7 +1019,29 @@ boot_init() {
     if [ "${HOTINSTALL_BOOT:-0}" = "1" ]; then
         _bst=$(boot_get state)
         _boldid=$(boot_get boot_id)
-        if [ "$_boldid" != "$_bnid" ] || [ "$_bst" != "waiting" ]; then
+        if [ "$_boldid" != "$_bnid" ]; then
+            # 进入一次新的开机：根据上次开机结果累计连续失败次数
+            _rfail=$(rescue_state_get fail_streak)
+            case "$_rfail" in ''|*[!0-9]*) _rfail=0 ;; esac
+            case "$_bst" in
+                waiting|failed)
+                    _rfail=$((_rfail + 1))
+                    logonly "检测到上次开机未正常完成（连续第 $_rfail 次）"
+                    ;;
+                *)
+                    _rfail=0
+                    ;;
+            esac
+            _rlim=$RESCUE_FAIL_LIMIT
+            case "$_rlim" in ''|*[!0-9]*|0) _rlim=3 ;; esac
+            if [ "$_rfail" -ge "$_rlim" ]; then
+                logonly "连续开机失败 $_rfail 次，触发神仙救砖"
+                rescue_disable_all "连续开机失败 $_rfail 次"
+                rescue_state_write 0 rescued
+                notify "连续开机失败，已自动禁用问题模块（神仙救砖），请重启"
+            else
+                rescue_state_write "$_rfail" waiting
+            fi
             write_boot_state waiting "$_bnid" "$_bnow" $((_bnow + _btimeout))
             logonly "开机监控已启动：等待 sys.boot_completed（超时 ${_btimeout}s）"
         fi
@@ -963,6 +1072,9 @@ boot_tick() {
     [ "$_bnow" -lt "$_bdl" ] && return 0
 
     write_boot_state failed "$(boot_get boot_id)" "$(boot_get started)" "$_bdl"
+    _curfail=$(rescue_state_get fail_streak)
+    case "$_curfail" in ''|*[!0-9]*) _curfail=0 ;; esac
+    rescue_state_write "$_curfail" failed
     _blast=$(tail -n 1 "$PENDING_BOOT" 2>/dev/null)
     _lbid=${_blast%%|*}
     _lbsnap=${_blast#*|}
