@@ -162,6 +162,27 @@ case "$cmd" in
         refresh_status
         echo "ok"
         ;;
+    rescue-now)
+        rescue_disable_all "手动一键救砖"
+        _rsf=$(rescue_state_get fail_streak)
+        case "$_rsf" in ''|*[!0-9]*) _rsf=0 ;; esac
+        rescue_state_write 0 "rescued"
+        refresh_status
+        echo "ok"
+        ;;
+    rescue-restore)
+        rescue_restore_disabled
+        _rsf=$(rescue_state_get fail_streak)
+        case "$_rsf" in ''|*[!0-9]*) _rsf=0 ;; esac
+        rescue_state_write "$_rsf" "restored"
+        refresh_status
+        echo "ok"
+        ;;
+    rescue-reset)
+        rescue_state_write 0 "reset"
+        refresh_status
+        echo "ok"
+        ;;
     log)
         tail -n 120 "$LOG_FILE" 2>/dev/null
         ;;
