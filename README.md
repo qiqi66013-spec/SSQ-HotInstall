@@ -1,10 +1,10 @@
 # SSQ热安装（KernelSU 模块）
 
-安装一个模块，之后在 KernelSU 管理器里新装/更新的模块**不用重启**就能生效。当前版本 **v2.0**，模块 ID：`hot_install_helper`，作者：声声柒。
+安装一个模块，之后在 KernelSU 管理器里新装/更新的模块**不用重启**就能生效。当前版本 **v2.1**，模块 ID：`hot_install_helper`，作者：声声柒。
 
 ## 怎么用
 
-1. 在 KernelSU 管理器里刷入 `SSQ热安装-v2.0.zip`。
+1. 在 KernelSU 管理器里刷入 `SSQ热安装-v2.1.zip`。
    - 新版 KernelSU（支持热安装）会直接生效；
    - 旧版 KernelSU 请重启一次，或到 模块 → SSQ热安装 → 「操作」点一下启动守护进程。
 2. 之后照常安装别的模块，**不要点重启**：
@@ -33,6 +33,7 @@
 ## 全部重新生效（v1.8）
 
 - WebUI「状态与操作」里新增「全部重新生效」按钮：一键重新加载所有已启用模块的 `sepolicy.rule`、`system.prop`，重跑 `post-mount.sh`、`service.sh`、`boot-completed.sh`，并在有分区文件时重新执行 meta-overlayfs 挂载。
+- v2.1 起改为后台执行并显示进度，不会阻塞 WebUI；「同时重启 Zygote」改为可勾选选项，默认不勾选。
 - 点击时可选择是否同时重启 Zygote，让 Zygisk / LSPosed 等注入类模块重新加载（重启 Zygote 会让所有应用界面闪一下，不是整机重启）。
 - `preinit/`、`initrc/`、内核模块、修改开机早期流程的模块仍需要真正重启。
 - 热安装自身、元模块、已禁用或待卸载的模块会自动跳过。
