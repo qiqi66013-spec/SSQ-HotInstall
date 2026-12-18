@@ -11,7 +11,7 @@ METAMODULE_DIR=$ADB_DIR/metamodule
 
 MODULE_ID=hot_install_helper
 MODULE_DIR=$MODULES_DIR/$MODULE_ID
-MODULE_VERSION=1.6
+MODULE_VERSION=1.7
 HELPER_DIR=${KSU_HELPER_DIR:-$ADB_DIR/hot_install_helper}
 STATE_DIR=$HELPER_DIR/state
 TRASH_DIR=$HELPER_DIR/trash
@@ -658,6 +658,81 @@ rollback_module() {
     fi
     refresh_status
     logonly "已回滚 $_rid 到快照 $_rsnap"
+    return 0
+}
+
+# 立即卸载模块（KernelSU 管理器写入 remove 标记后，不用重启就完成卸载）
+hot_uninstall_module() {
+    _ruid=$1
+    valid_id "$_ruid" || return 1
+    _rulive="$MODULES_DIR/$_ruid"
+    _rustaged="$UPDATE_DIR/$_ruid"
+    [ -f "$_rulive/remove" ] || [ -f "$_rustaged/remove" ] || return 0
+    rm -f "$STATE_DIR/$_ruid.result" 2>/dev/null
+
+    if [ "$_ruid" = "$MODULE_ID" ]; then
+        say "跳过自身热卸载：重启后由 KernelSU 完成卸载"
+        printf 'skip' > "$STATE_DIR/$_ruid.result"
+        return 0
+    fi
+
+    if [ -d "$_rulive" ] && is_metamodule_dir "$_rulive"; then
+        say "跳过元模块 $_ruid：需要重启后卸载"
+        printf 'skip' > "$STATE_DIR/$_ruid.result"
+        return 0
+    fi
+
+    say "卸载模块：$_ruid"
+
+    # 卸载前先保存一份快照，误删时可以回滚
+    if [ -d "$_rulive" ]; then
+        _rusnap=$(snapshot_create "$_ruid" "$_rulive" "卸载前" 1 "auto" 2>/dev/null)
+        [ -n "$_rusnap" ] && say "  卸载前快照：$_rusnap"
+    fi
+
+    # 先执行元模块的 metauninstall.sh（与 KernelSU 开机清理顺序一致）
+    if [ -f "$METAMODULE_DIR/metauninstall.sh" ] && [ ! -f "$METAMODULE_DIR/disable" ]; then
+        say "  执行元模块 metauninstall.sh"
+        (
+            cd "$METAMODULE_DIR" || exit 1
+            export MODDIR="$METAMODULE_DIR" KSU=true KSU_MODULE="$_ruid" ASH_STANDALONE=1
+            export MODULE_ID="$_ruid" PATH="$PATH:$KSU_WORK_DIR/bin"
+            "$BB" timeout 60 "$BB" sh metauninstall.sh </dev/null >>"$LOG_FILE" 2>&1
+        ) || say "  ! metauninstall.sh 执行失败，继续删除模块"
+    fi
+
+    # 再执行模块自己的 uninstall.sh
+    if [ -f "$_rulive/uninstall.sh" ]; then
+        say "  执行 uninstall.sh"
+        (
+            cd "$_rulive" || exit 1
+            export MODDIR="$_rulive" KSU=true KSU_MODULE="$_ruid" ASH_STANDALONE=1
+            export PATH="$PATH:$KSU_WORK_DIR/bin"
+            "$BB" timeout 60 "$BB" sh "$_rulive/uninstall.sh" </dev/null >>"$LOG_FILE" 2>&1
+        ) || say "  ! uninstall.sh 执行失败，继续删除模块"
+    fi
+
+    # 还原该模块写入过的 system.prop 属性
+    restore_all_props "$_ruid" 2>/dev/null
+
+    # 删除模块目录与相关状态，管理器刷新后不再显示该模块
+    rm -rf "$_rulive" "$_rustaged" 2>/dev/null
+    rm -rf "$PROPS_DIR/$_ruid" "$STATE_DIR/$_ruid.fail" "$STATE_DIR/$_ruid.result" \
+        "$SKIP_DIR/$_ruid" "$VERIFY_DIR/$_ruid" 2>/dev/null
+    if [ -f "$PENDING_BOOT" ]; then
+        grep -v "^${_ruid}|" "$PENDING_BOOT" > "$PENDING_BOOT.tmp.$$" 2>/dev/null
+        mv -f "$PENDING_BOOT.tmp.$$" "$PENDING_BOOT" 2>/dev/null
+    fi
+    if [ -f "$LAST_GOOD" ]; then
+        grep -v "^${_ruid}|" "$LAST_GOOD" > "$LAST_GOOD.tmp.$$" 2>/dev/null
+        mv -f "$LAST_GOOD.tmp.$$" "$LAST_GOOD" 2>/dev/null
+    fi
+
+    refresh_status
+    logonly "已热卸载模块 $_ruid"
+    notify "已卸载模块 $_ruid（无需重启）"
+    say "  ✓ $_ruid 已卸载（无需重启）"
+    printf 'ok' > "$STATE_DIR/$_ruid.result"
     return 0
 }
 
