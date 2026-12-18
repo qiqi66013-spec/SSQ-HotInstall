@@ -42,6 +42,7 @@ trap 'rm -rf "$LOCK_DIR"' EXIT
 
 FAILED=0
 APPLIED=0
+REMOVED=0
 NEED_ZYGOTE=0
 
 apply_one() {
@@ -49,7 +50,6 @@ apply_one() {
     _staged="$UPDATE_DIR/$_id"
     _live="$MODULES_DIR/$_id"
 
-    [ -d "$_staged" ] || return 0
     rm -f "$STATE_DIR/$_id.result" 2>/dev/null
 
     case "$_id" in
@@ -59,6 +59,16 @@ apply_one() {
             return 0
             ;;
     esac
+
+    # 管理器卸载模块会写 remove 标记：不用重启，直接热卸载
+    if [ -f "$_live/remove" ] || [ -f "$_staged/remove" ]; then
+        hot_uninstall_module "$_id"
+        _rurc=$?
+        [ "$(cat "$STATE_DIR/$_id.result" 2>/dev/null)" = "ok" ] && REMOVED=$((REMOVED + 1))
+        return $_rurc
+    fi
+
+    [ -d "$_staged" ] || return 0
 
     if [ "$_id" = "$MODULE_ID" ]; then
         say "跳过自身：$_id"
@@ -86,12 +96,6 @@ apply_one() {
 
     if is_metamodule_dir "$_staged"; then
         say "跳过 $_id：元模块只能重启生效"
-        printf 'skip' > "$STATE_DIR/$_id.result"
-        return 0
-    fi
-
-    if [ -f "$_staged/remove" ] || { [ -d "$_live" ] && [ -f "$_live/remove" ]; }; then
-        say "跳过 $_id：待卸载模块请用管理器卸载后重启"
         printf 'skip' > "$STATE_DIR/$_id.result"
         return 0
     fi
@@ -242,6 +246,12 @@ else
         _any=1
         apply_one "${_d##*/}" || true
     done
+    for _d in "$MODULES_DIR"/*; do
+        [ -d "$_d" ] || continue
+        [ -f "$_d/remove" ] || continue
+        _any=1
+        apply_one "${_d##*/}" || true
+    done
     [ "$_any" = "0" ] && say "没有待生效的模块"
 fi
 
@@ -256,9 +266,9 @@ if [ "$NEED_ZYGOTE" = "1" ] && [ -f "$AUTO_ZYGOTE_FILE" ]; then
 fi
 
 refresh_status
-if [ $((APPLIED + FAILED)) -gt 0 ]; then
-    notify "热安装完成：成功 $APPLIED 个，失败 $FAILED 个"
+if [ $((APPLIED + FAILED + REMOVED)) -gt 0 ]; then
+    notify "热安装完成：成功 $APPLIED 个，卸载 $REMOVED 个，失败 $FAILED 个"
 fi
 
-say "=== 完成：成功 $APPLIED 个，失败 $FAILED 个 ==="
+say "=== 完成：成功 $APPLIED 个，卸载 $REMOVED 个，失败 $FAILED 个 ==="
 [ "$FAILED" = "0" ]
