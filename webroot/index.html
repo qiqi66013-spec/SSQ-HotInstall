@@ -138,6 +138,19 @@
     <div class="acc-body"><div id="skipList" class="list"><div class="empty">加载中…</div></div></div>
   </section>
 
+  <section class="acc" id="secRescue">
+    <button class="acc-head" type="button"><span>神仙救砖</span><span class="acc-meta" id="rescueMeta"></span><span class="chev">›</span></button>
+    <div class="acc-body">
+      <div id="rescueStatus" class="meta" style="margin-top:0">加载中…</div>
+      <div class="row" style="margin-top:8px">
+        <button id="rescueNowBtn" class="small danger">一键救砖</button>
+        <button id="rescueRestoreBtn" class="small">恢复救砖禁用</button>
+        <button id="rescueResetBtn" class="small">重置失败计数</button>
+      </div>
+      <div class="meta">连续 3 次开机未完成会自动禁用所有非白名单模块并通知重启；白名单默认保留 SSQ（tgproxy）和热安装自身。可把其他模块 ID 追加到 <code>/data/adb/hot_install_helper/rescue_whitelist</code>。</div>
+    </div>
+  </section>
+
   <section class="acc open" id="secSnap">
     <button class="acc-head" type="button"><span>快照与回滚</span><span class="acc-meta" id="snapMeta"></span><span class="chev">›</span></button>
     <div class="acc-body">
@@ -329,7 +342,7 @@
   function openUpdate() { openUrl("https://qiqi66013-spec.github.io/ClickFloat/"); }
 
   function setBusy(v) {
-    ["applyBtn", "reloadAllBtn", "startBtn", "stopBtn", "refreshBtn", "logRefreshBtn", "logClearBtn", "autoToggle", "zygoteToggle",
+    ["applyBtn", "reloadAllBtn", "startBtn", "stopBtn", "refreshBtn", "logRefreshBtn", "logClearBtn", "autoToggle", "zygoteToggle", "rescueNowBtn", "rescueRestoreBtn", "rescueResetBtn",
      "compareBtn", "refreshSnapBtn", "clearAllSnapBtn", "exportAllBtn", "errRefreshBtn", "errClearBtn", "cleanRollback"].forEach(function (id) {
       var b = el(id); if (b) b.disabled = v;
     });
@@ -600,6 +613,10 @@
       el("zygoteToggle").checked = kv.zygote === "1";
       el("verifyLabel").textContent = kv.verify || "0";
       el("statusMeta").textContent = kv.last_changed ? ("最近变更：" + kv.last_changed) : "";
+      var rres = kv.rescue_result || "ok";
+      var rresText = rres === "waiting" ? "等待开机完成" : rres === "failed" ? "上次开机失败" : rres === "rescued" ? "已触发救砖" : rres === "restored" ? "已恢复救砖禁用" : rres === "reset" ? "已重置" : "正常";
+      el("rescueStatus").textContent = "连续开机失败：" + (kv.rescue_fail || "0") + " 次 · 最近结果：" + rresText;
+      el("rescueMeta").textContent = (kv.rescue_fail && kv.rescue_fail !== "0") ? ("失败 " + kv.rescue_fail + " 次") : "";
       var boot = kv.boot || "ok";
       var bootEl = el("bootLabel");
       if (boot === "waiting") { bootEl.textContent = "等待完成"; bootEl.className = "value warn"; }
@@ -665,6 +682,36 @@
     } finally {
       setBusy(false);
     }
+  });
+  el("rescueNowBtn").addEventListener("click", async function () {
+    if (!window.confirm("一键救砖会禁用所有非白名单模块（保留 SSQ 和热安装自身），一般用于开不了机时。确定继续？")) return;
+    setBusy(true);
+    try {
+      await shell("rescue-now");
+      await refresh();
+      toast("已执行神仙救砖，请重启手机");
+    } catch (e) { toast("救砖失败：" + (e && e.message ? e.message : e)); }
+    finally { setBusy(false); }
+  });
+  el("rescueRestoreBtn").addEventListener("click", async function () {
+    if (!window.confirm("恢复上一次救砖时被禁用的模块？")) return;
+    setBusy(true);
+    try {
+      await shell("rescue-restore");
+      await refresh();
+      toast("已恢复救砖时禁用的模块");
+    } catch (e) { toast("恢复失败：" + (e && e.message ? e.message : e)); }
+    finally { setBusy(false); }
+  });
+  el("rescueResetBtn").addEventListener("click", async function () {
+    if (!window.confirm("把连续开机失败次数清零？")) return;
+    setBusy(true);
+    try {
+      await shell("rescue-reset");
+      await refresh();
+      toast("开机失败计数已清零");
+    } catch (e) { toast("重置失败：" + (e && e.message ? e.message : e)); }
+    finally { setBusy(false); }
   });
   el("startBtn").addEventListener("click", function () {
     doAction(function () { return shell("start"); }, "守护进程已启动");
