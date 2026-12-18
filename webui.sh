@@ -145,8 +145,20 @@ case "$cmd" in
         echo "rc=$_urc"
         ;;
     reload-all)
-        reload_all_modules "${2:-}" >/dev/null 2>&1
-        echo "rc=$?"
+        if [ -d "$HELPER_DIR/reload.lock" ]; then
+            echo "busy"
+            exit 0
+        fi
+        rm -f "$RELOAD_STATE" 2>/dev/null
+        "$BB" setsid "$BB" sh "$MODULE_DIR/bin/reload_worker.sh" "${2:-}" </dev/null >/dev/null 2>&1 &
+        echo "ok"
+        ;;
+    reload-status)
+        if [ -f "$RELOAD_STATE" ]; then
+            cat "$RELOAD_STATE" 2>/dev/null
+        else
+            echo "state=idle"
+        fi
         ;;
     start)
         "$BB" sh "$MODULE_DIR/bin/start_daemon.sh" >/dev/null 2>&1
