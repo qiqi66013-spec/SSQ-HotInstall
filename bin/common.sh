@@ -11,7 +11,7 @@ METAMODULE_DIR=$ADB_DIR/metamodule
 
 MODULE_ID=hot_install_helper
 MODULE_DIR=$MODULES_DIR/$MODULE_ID
-MODULE_VERSION=2.0
+MODULE_VERSION=2.1
 HELPER_DIR=${KSU_HELPER_DIR:-$ADB_DIR/hot_install_helper}
 STATE_DIR=$HELPER_DIR/state
 TRASH_DIR=$HELPER_DIR/trash
@@ -30,6 +30,7 @@ LAST_GOOD=$HELPER_DIR/last_good.list
 PENDING_BOOT=$HELPER_DIR/pending_boot
 RESCUE_STATE=$HELPER_DIR/rescue.state
 RESCUE_DISABLED_LIST=$HELPER_DIR/rescue_disabled.list
+RELOAD_STATE=$HELPER_DIR/reload.state
 SNAPSHOT_BLACKLIST_FILE=$HELPER_DIR/snapshot_blacklist
 LOG_MAX=131072
 APPLY=$MODULE_DIR/bin/hot_apply.sh
@@ -750,6 +751,17 @@ hot_uninstall_module() {
     return 0
 }
 
+reload_state_write() {
+    {
+        echo "state=$1"
+        echo "done=$2"
+        echo "total=$3"
+        echo "current=$4"
+        echo "message=$5"
+        echo "updated=$(date +%s)"
+    } > "$RELOAD_STATE" 2>/dev/null
+}
+
 # 让所有已启用的模块重新生效（不重启整机）
 # 参数 zygote：强制在最后重启一次 Zygote（用于 Zygisk / LSPosed 等模块）
 reload_all_modules() {
@@ -757,6 +769,18 @@ reload_all_modules() {
     _rz_count=0
     _rz_zyg=0
     _rz_part=0
+    _rz_total=0
+    for _rcd in "$MODULES_DIR"/*; do
+        [ -d "$_rcd" ] || continue
+        _rcid=${_rcd##*/}
+        [ "$_rcid" = "$MODULE_ID" ] && continue
+        [ -f "$_rcd/module.prop" ] || continue
+        [ -f "$_rcd/disable" ] && continue
+        [ -f "$_rcd/remove" ] && continue
+        is_metamodule_dir "$_rcd" && continue
+        _rz_total=$((_rz_total + 1))
+    done
+    reload_state_write running 0 "$_rz_total" "" "开始重新生效"
     say "=== 全部重新生效 ==="
     for _rd in "$MODULES_DIR"/*; do
         [ -d "$_rd" ] || continue
@@ -767,9 +791,9 @@ reload_all_modules() {
         [ -f "$_rd/remove" ] && continue
         is_metamodule_dir "$_rd" && continue
         say "重新生效：$_rid"
+        reload_state_write running "$_rz_count" "$_rz_total" "$_rid" "正在重新生效 $_rid"
         if [ -f "$_rd/sepolicy.rule" ]; then
-            "$KSUD" sepolicy apply "$_rd/sepolicy.rule" >>"$LOG_FILE" 2>&1 || \
-                say "  ! sepolicy.rule 加载失败"
+            "$KSUD" sepolicy apply "$_rd/sepolicy.rule" >>"$LOG_FILE" 2>&1 ||                 say "  ! sepolicy.rule 加载失败"
         fi
         load_props "$_rd" "$_rid"
         run_module_stage "$_rd" post-mount wait
@@ -782,9 +806,11 @@ reload_all_modules() {
             _rz_zyg=1
         fi
         _rz_count=$((_rz_count + 1))
+        reload_state_write running "$_rz_count" "$_rz_total" "$_rid" "已完成 $_rid"
     done
 
     if [ "$_rz_part" = "1" ]; then
+        reload_state_write running "$_rz_count" "$_rz_total" "" "正在重新挂载分区"
         if [ -f "$NO_MOUNT_FILE" ]; then
             say "含分区文件，但已关闭自动重挂载（$NO_MOUNT_FILE），相关模块需重启"
         elif [ -f "$METAMODULE_DIR/metamount.sh" ]; then
@@ -801,10 +827,9 @@ reload_all_modules() {
     if [ "$_rz_zyg" = "1" ]; then
         if [ "$_rz_force" = "zygote" ] || [ -f "$AUTO_ZYGOTE_FILE" ]; then
             say "=== 自动重启 Zygote（应用界面会短暂重启） ==="
+            reload_state_write done "$_rz_count" "$_rz_total" "" "正在重启 Zygote"
             notify "正在重启 Zygote，使注入类模块重新生效"
-            /system/bin/setprop ctl.restart zygote >>"$LOG_FILE" 2>&1 || \
-                "$KSUD" resetprop ctl.restart zygote >>"$LOG_FILE" 2>&1 || \
-                say "  ! 重启 Zygote 失败，请手动重启"
+            /system/bin/setprop ctl.restart zygote >>"$LOG_FILE" 2>&1 ||                 "$KSUD" resetprop ctl.restart zygote >>"$LOG_FILE" 2>&1 ||                 say "  ! 重启 Zygote 失败，请手动重启"
         else
             say "存在需要 Zygote 注入的模块；未开启自动重启 Zygote，注入类模块需重启 Zygote 后生效"
         fi
@@ -813,6 +838,7 @@ reload_all_modules() {
     refresh_status
     notify "已重新生效 $_rz_count 个模块"
     say "=== 全部重新生效完成：$_rz_count 个模块 ==="
+    reload_state_write done "$_rz_count" "$_rz_total" "" "全部重新生效完成：$_rz_count 个模块"
     return 0
 }
 
