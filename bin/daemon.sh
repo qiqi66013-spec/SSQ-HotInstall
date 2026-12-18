@@ -92,6 +92,19 @@ while true; do
         _ids="$_ids $_id"
     done
 
+    # 管理器里点了卸载（写入 remove 标记）的模块：直接热卸载
+    for _d in "$MODULES_DIR"/*; do
+        [ -d "$_d" ] || continue
+        [ -f "$_d/remove" ] || continue
+        _id=${_d##*/}
+        [ "$_id" = "$MODULE_ID" ] && continue
+        is_metamodule_dir "$_d" && continue
+        case " $_ids " in
+            *" $_id "*) continue ;;
+        esac
+        _ids="$_ids $_id"
+    done
+
     if [ -n "$_ids" ]; then
         # 本批一起交给 hot_apply，交给它统一加锁、统一处理 Zygote
         "$BB" sh "$APPLY" $_ids </dev/null >/dev/null 2>&1
