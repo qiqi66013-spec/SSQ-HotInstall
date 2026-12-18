@@ -110,6 +110,7 @@
       </div>
       <div class="row">
         <button id="applyBtn" class="primary">立即应用</button>
+        <button id="reloadAllBtn">全部重新生效</button>
         <button id="startBtn">启动守护</button>
         <button id="stopBtn" class="danger">停止守护</button>
         <button id="refreshBtn">刷新</button>
@@ -328,7 +329,7 @@
   function openUpdate() { openUrl("https://qiqi66013-spec.github.io/ClickFloat/"); }
 
   function setBusy(v) {
-    ["applyBtn", "startBtn", "stopBtn", "refreshBtn", "logRefreshBtn", "logClearBtn", "autoToggle", "zygoteToggle",
+    ["applyBtn", "reloadAllBtn", "startBtn", "stopBtn", "refreshBtn", "logRefreshBtn", "logClearBtn", "autoToggle", "zygoteToggle",
      "compareBtn", "refreshSnapBtn", "clearAllSnapBtn", "exportAllBtn", "errRefreshBtn", "errClearBtn", "cleanRollback"].forEach(function (id) {
       var b = el(id); if (b) b.disabled = v;
     });
@@ -650,6 +651,20 @@
 
   el("applyBtn").addEventListener("click", function () {
     doAction(function () { return shell("apply"); }, "已执行应用，请查看日志");
+  });
+  el("reloadAllBtn").addEventListener("click", async function () {
+    if (!window.confirm("让所有已启用模块重新生效？\n会重新加载配置、重跑模块脚本，不会重启整机。")) return;
+    var zyg = window.confirm("是否同时重启 Zygote？\n重启后所有应用界面会闪一下（不是整机重启），Zygisk/LSPosed 等注入模块才能重新加载。\n点「取消」则只重载，不重启 Zygote。");
+    setBusy(true);
+    try {
+      var r = await shell("reload-all" + (zyg ? " zygote" : ""));
+      await refresh();
+      toast("已全部重新生效" + (zyg ? "，已重启 Zygote" : ""));
+    } catch (e) {
+      toast("重新生效失败：" + (e && e.message ? e.message : e));
+    } finally {
+      setBusy(false);
+    }
   });
   el("startBtn").addEventListener("click", function () {
     doAction(function () { return shell("start"); }, "守护进程已启动");
