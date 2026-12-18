@@ -127,6 +127,23 @@ case "$cmd" in
         "$BB" sh "$MODULE_DIR/bin/hot_apply.sh" >/dev/null 2>&1
         echo "rc=$?"
         ;;
+    uninstall)
+        _uid=${2:-}
+        _uconfirm=${3:-}
+        valid_id "$_uid" || { echo "error=bad_id"; exit 1; }
+        [ "$_uid" = "$MODULE_ID" ] && { echo "error=self"; exit 1; }
+        [ -d "$MODULES_DIR/$_uid" ] || { echo "error=missing"; exit 1; }
+        is_metamodule_dir "$MODULES_DIR/$_uid" && { echo "error=metamodule"; exit 1; }
+        if is_critical "$_uid" && [ "$_uconfirm" != "confirm" ]; then
+            echo "error=confirm_required"
+            exit 1
+        fi
+        : > "$MODULES_DIR/$_uid/remove" 2>/dev/null
+        hot_uninstall_module "$_uid" >/dev/null 2>&1
+        _urc=$?
+        rm -f "$STATE_DIR/$_uid.result" 2>/dev/null
+        echo "rc=$_urc"
+        ;;
     reload-all)
         reload_all_modules "${2:-}" >/dev/null 2>&1
         echo "rc=$?"
