@@ -432,6 +432,7 @@
         '<div class="mod-body">' +
         '<div class="mod-tools"><button class="small primary" data-act="snap" data-id="' + escapeHtml(m.id) + '">手动快照</button>' +
         '<button class="small" data-act="export-mod" data-id="' + escapeHtml(m.id) + '">导出本模块</button>' +
+        '<button class="small danger" data-act="uninstall" data-id="' + escapeHtml(m.id) + '">热卸载</button>' +
         '<button class="small danger" data-act="clear-mod" data-id="' + escapeHtml(m.id) + '">清理未锁</button></div>' +
         snaps + '</div></div>';
     }).join("");
@@ -527,6 +528,14 @@
         await doExport("export-snap '" + id + "' '" + snap + "'");
       } else if (act === "export-mod") {
         await doExport("export '" + id + "'");
+      } else if (act === "uninstall") {
+        if (!window.confirm("确定热卸载模块 " + id + " 吗？\n会执行卸载脚本并立即删除模块目录，不需要重启手机。")) return;
+        var ru = await shell("uninstall '" + id + "' confirm");
+        var ukv = parseKv(ru.out);
+        if (ukv.rc === "0") { toast("模块 " + id + " 已热卸载"); await refresh(); }
+        else if (ukv.error === "self") { toast("热安装自身不能从 WebUI 热卸载，请用 KernelSU 管理器"); }
+        else if (ukv.error === "metamodule") { toast("元模块需要重启后卸载"); }
+        else { toast("热卸载失败，请查看日志"); }
       } else if (act === "clear-mod") {
         if (!window.confirm("清理模块 " + id + " 的所有未加锁快照？")) return;
         var rc = await shell("clear-snapshots '" + id + "'");
