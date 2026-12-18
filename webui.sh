@@ -127,6 +127,10 @@ case "$cmd" in
         "$BB" sh "$MODULE_DIR/bin/hot_apply.sh" >/dev/null 2>&1
         echo "rc=$?"
         ;;
+    reload-all)
+        reload_all_modules "${2:-}" >/dev/null 2>&1
+        echo "rc=$?"
+        ;;
     start)
         "$BB" sh "$MODULE_DIR/bin/start_daemon.sh" >/dev/null 2>&1
         echo "ok"
