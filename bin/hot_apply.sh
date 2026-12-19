@@ -18,6 +18,7 @@ if [ "$HOT_APPLY_IN_INIT_NS" != "1" ] && [ -x /system/bin/nsenter ]; then
 fi
 
 rotate_log
+rescue_repair_metamodule
 
 # 加锁，避免守护进程与“操作”/WebUI 同时写模块目录
 _acquired=0
