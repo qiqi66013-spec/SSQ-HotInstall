@@ -11,7 +11,7 @@ METAMODULE_DIR=$ADB_DIR/metamodule
 
 MODULE_ID=hot_install_helper
 MODULE_DIR=$MODULES_DIR/$MODULE_ID
-MODULE_VERSION=2.1
+MODULE_VERSION=2.2
 HELPER_DIR=${KSU_HELPER_DIR:-$ADB_DIR/hot_install_helper}
 STATE_DIR=$HELPER_DIR/state
 TRASH_DIR=$HELPER_DIR/trash
@@ -100,8 +100,9 @@ record_error() {
 
 # 是否正在执行 `ksud module install`（避免安装还没结束就抢走模块目录）
 install_running() {
-    for _p in $("$BB" pidof ksud 2>/dev/null); do
-        _cmd=$(tr '\0' ' ' < "/proc/$_p/cmdline" 2>/dev/null)
+    for _ip in /proc/[0-9]*; do
+        [ -d "$_ip" ] || continue
+        _cmd=$(tr '\0' ' ' < "$_ip/cmdline" 2>/dev/null)
         case "$_cmd" in
             *"module install"*) return 0 ;;
         esac
@@ -985,6 +986,10 @@ rescue_disable_all() {
         [ -f "$_rsd/module.prop" ] || continue
         _rsid=${_rsd##*/}
         [ -f "$_rsd/remove" ] && continue
+        if is_metamodule_dir "$_rsd"; then
+            logonly "神仙救砖：跳过元模块 $_rsid（禁用元模块会导致 KernelSU 阻止安装其他模块）"
+            continue
+        fi
         rescue_is_whitelisted "$_rsid" && continue
         if [ ! -f "$_rsd/disable" ]; then
             : > "$_rsd/disable" 2>/dev/null
@@ -997,6 +1002,29 @@ rescue_disable_all() {
     mv -f "$_rlist" "$RESCUE_DISABLED_LIST" 2>/dev/null
     logonly "神仙救砖：已禁用 $_rcnt 个非白名单模块（$_rsn）"
     refresh_status
+    return 0
+}
+
+# 修复旧版本救砖误把元模块禁用的问题：只恢复救砖记录里由本模块禁用的元模块
+rescue_repair_metamodule() {
+    [ -f "$RESCUE_DISABLED_LIST" ] || return 0
+    _rrtmp="$RESCUE_DISABLED_LIST.tmp.$$"
+    : > "$_rrtmp"
+    while IFS= read -r _rrid; do
+        [ -n "$_rrid" ] || continue
+        _rrd="$MODULES_DIR/$_rrid"
+        if [ -d "$_rrd" ] && is_metamodule_dir "$_rrd"; then
+            if [ -f "$_rrd/disable" ]; then
+                rm -f "$_rrd/disable" 2>/dev/null
+                logonly "修复：恢复元模块 $_rrid 的启用状态，避免 KernelSU 阻止其他模块安装"
+                notify "已恢复元模块 $_rrid，模块安装不再被阻止"
+            fi
+        else
+            printf '%s\n' "$_rrid" >> "$_rrtmp"
+        fi
+    done < "$RESCUE_DISABLED_LIST"
+    mv -f "$_rrtmp" "$RESCUE_DISABLED_LIST" 2>/dev/null
+    [ -s "$RESCUE_DISABLED_LIST" ] || rm -f "$RESCUE_DISABLED_LIST" 2>/dev/null
     return 0
 }
 
