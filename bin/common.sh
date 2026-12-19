@@ -11,7 +11,7 @@ METAMODULE_DIR=$ADB_DIR/metamodule
 
 MODULE_ID=hot_install_helper
 MODULE_DIR=$MODULES_DIR/$MODULE_ID
-MODULE_VERSION=2.2
+MODULE_VERSION=2.3
 HELPER_DIR=${KSU_HELPER_DIR:-$ADB_DIR/hot_install_helper}
 STATE_DIR=$HELPER_DIR/state
 TRASH_DIR=$HELPER_DIR/trash
@@ -100,13 +100,10 @@ record_error() {
 
 # 是否正在执行 `ksud module install`（避免安装还没结束就抢走模块目录）
 install_running() {
-    for _ip in /proc/[0-9]*; do
-        [ -d "$_ip" ] || continue
-        _cmd=$(tr '\0' ' ' < "$_ip/cmdline" 2>/dev/null)
-        case "$_cmd" in
-            *"module install"*) return 0 ;;
-        esac
-    done
+    # 用 busybox pgrep 代替每秒遍历 /proc 逐个 fork tr，避免守护进程常驻时高 CPU/耗电
+    if [ -n "$BB" ] && "$BB" pgrep -f "module install" >/dev/null 2>&1; then
+        return 0
+    fi
     return 1
 }
 
@@ -139,7 +136,11 @@ is_zygote_module() {
 daemon_running() {
     [ -f "$PID_FILE" ] || return 1
     _dp=$(cat "$PID_FILE" 2>/dev/null)
-    [ -n "$_dp" ] && kill -0 "$_dp" 2>/dev/null
+    [ -n "$_dp" ] || return 1
+    kill -0 "$_dp" 2>/dev/null || return 1
+    # 防止 PID 被其它进程复用导致误判守护进程还活着
+    tr '\0' ' ' < "/proc/$_dp/cmdline" 2>/dev/null | grep -q 'daemon.sh' 2>/dev/null || return 1
+    return 0
 }
 
 module_prop_val() {
@@ -605,6 +606,15 @@ rollback_module() {
     esac
     _rsd="$SNAP_ROOT/$_rid/$_rsnap"
     [ -f "$_rsd/meta" ] && [ -d "$_rsd/module" ] || return 1
+    # 校验快照内容，避免损坏/导入不完整快照被回滚上线
+    _rsaved_sum=$(snapshot_meta_field "$_rsd" checksum)
+    if [ -n "$_rsaved_sum" ]; then
+        _rnow_sum=$(snapshot_checksum "$_rsd/module")
+        if [ "$_rsaved_sum" != "$_rnow_sum" ]; then
+            logonly "回滚 $_rid 失败：快照 $_rsnap 校验不匹配（meta=$_rsaved_sum now=$_rnow_sum）"
+            return 1
+        fi
+    fi
     if is_critical "$_rid" && [ "$_rconfirm" != "confirm" ]; then
         logonly "回滚关键模块 $_rid 需要确认"
         return 2
@@ -846,6 +856,11 @@ reload_all_modules() {
 # ===== 服务启动检查 =====
 service_running() {
     _srid=$1
+    # 常见情况进程 cmdline 就带模块路径，先用 pgrep 快速判断，避免每次扫描整个 /proc
+    if [ -n "$BB" ]; then
+        "$BB" pgrep -f "/modules/$_srid/" >/dev/null 2>&1 && return 0
+        "$BB" pgrep -f "/modules/$_srid " >/dev/null 2>&1 && return 0
+    fi
     for _srp in /proc/[0-9]*; do
         [ -d "$_srp" ] || continue
         _srcmd=$(tr '\0' ' ' < "$_srp/cmdline" 2>/dev/null)
@@ -994,9 +1009,11 @@ rescue_disable_all() {
         if [ ! -f "$_rsd/disable" ]; then
             : > "$_rsd/disable" 2>/dev/null
             _rcnt=$((_rcnt + 1))
-        fi
-        if ! grep -Fxq "$_rsid" "$_rlist" 2>/dev/null; then
-            printf '%s\n' "$_rsid" >> "$_rlist"
+            # 只记录本次由救砖实际禁用的模块；原本就被用户禁用的模块不能进恢复列表，
+            # 否则点“一键恢复”会把用户手动禁用的模块也重新启用。
+            if ! grep -Fxq "$_rsid" "$_rlist" 2>/dev/null; then
+                printf '%s\n' "$_rsid" >> "$_rlist"
+            fi
         fi
     done
     mv -f "$_rlist" "$RESCUE_DISABLED_LIST" 2>/dev/null
@@ -1235,6 +1252,25 @@ import_archive() {
     _itmp="$HELPER_DIR/tmp/import.$$"
     rm -rf "$_itmp" 2>/dev/null
     mkdir -p "$_itmp" 2>/dev/null || { echo "error=tmp"; return 1; }
+    # 拒绝包含绝对路径或 .. 路径穿越的归档，防止解压写到快照目录之外
+    _iunsafe=0
+    case "$_ipath" in
+        *.tar.gz|*.tgz)
+            if "$BB" tar -tzf "$_ipath" 2>/dev/null | grep -Eq '^/|/(\.\.)(/|$)|^\.\.(/|$)'; then
+                _iunsafe=1
+            fi
+            ;;
+        *)
+            if "$BB" unzip -l "$_ipath" 2>/dev/null | tail -n +4 | grep -Eq '(^|[[:space:]])/|\.\./|/\.\.(/|$)'; then
+                _iunsafe=1
+            fi
+            ;;
+    esac
+    if [ "$_iunsafe" = "1" ]; then
+        rm -rf "$_itmp"
+        echo "error=bad_archive"
+        return 1
+    fi
     case "$_ipath" in
         *.tar.gz|*.tgz)
             "$BB" tar -xzf "$_ipath" -C "$_itmp" 2>/dev/null || { rm -rf "$_itmp"; echo "error=extract"; return 1; }
@@ -1279,6 +1315,16 @@ import_archive() {
                 [ -e "$_idest" ] && _idest="$SNAP_ROOT/$_iid/${_isnap}-imported${_isuffix}"
                 _isuffix=$((_isuffix + 1))
             done
+            _iok=1
+            _isum=$(snapshot_meta_field "$_isd" checksum)
+            if [ -n "$_isum" ]; then
+                _icur=$(snapshot_checksum "$_isd/module")
+                [ "$_isum" = "$_icur" ] || _iok=0
+            fi
+            if [ "$_iok" != "1" ]; then
+                _skipped=$((_skipped + 1))
+                continue
+            fi
             if mkdir -p "$_idest" 2>/dev/null && "$BB" cp -a "$_isd/." "$_idest/" 2>/dev/null; then
                 _imported=$((_imported + 1))
             else

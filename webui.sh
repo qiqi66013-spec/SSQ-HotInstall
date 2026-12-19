@@ -73,11 +73,11 @@ compare_snapshots() {
     rm -rf "$_cmtmp" 2>/dev/null
     mkdir -p "$_cmtmp" 2>/dev/null || return 1
     ( cd "$_cma_dir" && "$BB" find . -type f 2>/dev/null | while IFS= read -r _cf; do
-        _cs=$("$BB" stat -c %s "$_cf" 2>/dev/null)
+        _cs=$("$BB" sha256sum "$_cf" 2>/dev/null | cut -d' ' -f1)
         printf '%s\t%s\n' "$_cf" "$_cs"
       done | "$BB" sort ) > "$_cmtmp/a"
     ( cd "$_cmb_dir" && "$BB" find . -type f 2>/dev/null | while IFS= read -r _cf; do
-        _cs=$("$BB" stat -c %s "$_cf" 2>/dev/null)
+        _cs=$("$BB" sha256sum "$_cf" 2>/dev/null | cut -d' ' -f1)
         printf '%s\t%s\n' "$_cf" "$_cs"
       done | "$BB" sort ) > "$_cmtmp/b"
     awk -F'\t' '
@@ -366,6 +366,11 @@ case "$cmd" in
         ;;
     import-chunk)
         _ichunk=${2:-}
+        # 单参数超过 ~120KB 会触发内核 MAX_ARG_STRLEN 限制，直接拒绝
+        if [ "${#_ichunk}" -gt 120000 ]; then
+            echo "error=chunk_too_large"
+            exit 1
+        fi
         mkdir -p "$EXPORT_DIR" 2>/dev/null
         if printf '%s' "$_ichunk" | "$BB" base64 -d >> "$EXPORT_DIR/import.tmp" 2>/dev/null; then
             echo "ok"

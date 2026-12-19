@@ -1,10 +1,10 @@
 # SSQ热安装（KernelSU 模块）
 
-安装一个模块，之后在 KernelSU 管理器里新装/更新的模块**不用重启**就能生效。当前版本 **v2.2**，模块 ID：`hot_install_helper`，作者：声声柒。
+安装一个模块，之后在 KernelSU 管理器里新装/更新的模块**不用重启**就能生效。当前版本 **v2.3**，模块 ID：`hot_install_helper`，作者：声声柒。
 
 ## 怎么用
 
-1. 在 KernelSU 管理器里刷入 `SSQ热安装-v2.2.zip`。
+1. 在 KernelSU 管理器里刷入 `SSQ-hotinstall-v2.3.zip`。
    - 新版 KernelSU（支持热安装）会直接生效；
    - 旧版 KernelSU 请重启一次，或到 模块 → SSQ热安装 → 「操作」点一下启动守护进程。
 2. 之后照常安装别的模块，**不要点重启**：

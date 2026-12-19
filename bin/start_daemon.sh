@@ -12,7 +12,7 @@ if [ -f "$PID_FILE" ]; then
     fi
     rm -f "$PID_FILE" 2>/dev/null
 fi
-rm -rf "$LOCK_DIR" 2>/dev/null
+# 不要在这里清 LOCK_DIR：那可能是 hot_apply 正在使用的锁；残留锁由 hot_apply 自己判断清理。
 
 # 在后台启动；daemon.sh 自己写 PID 文件
 ("$BB" setsid "$BB" sh "$MODULE_DIR/bin/daemon.sh" </dev/null >/dev/null 2>&1 &)

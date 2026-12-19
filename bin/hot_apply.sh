@@ -29,11 +29,18 @@ for _try in 1 2 3; do
         break
     fi
     _old=$(cat "$LOCK_DIR/pid" 2>/dev/null)
-    if [ -n "$_old" ] && ! kill -0 "$_old" 2>/dev/null; then
-        rm -rf "$LOCK_DIR"
-        continue
+    _alive=0
+    if [ -n "$_old" ] && kill -0 "$_old" 2>/dev/null; then
+        _ocmd=$(tr '\0' ' ' < "/proc/$_old/cmdline" 2>/dev/null)
+        case "$_ocmd" in
+            *hot_apply.sh*) _alive=1 ;;
+        esac
     fi
-    break
+    if [ "$_alive" = "1" ]; then
+        break
+    fi
+    # pid 缺失、已退出或已被其它进程复用：视为残留锁，清掉重试
+    rm -rf "$LOCK_DIR"
 done
 if [ "$_acquired" != "1" ]; then
     say "另一个热安装任务正在运行，稍后再试"
