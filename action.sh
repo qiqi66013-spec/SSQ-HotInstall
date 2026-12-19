@@ -4,6 +4,7 @@ MODDIR=${0%/*}
 . "$MODDIR/bin/common.sh"
 
 rotate_log
+rescue_repair_metamodule
 
 if ! daemon_running; then
     echo "守护进程未运行，正在启动…"
