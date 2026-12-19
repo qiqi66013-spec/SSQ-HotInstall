@@ -22,6 +22,7 @@ export HOT_APPLY_IN_INIT_NS
 say "热安装守护进程已启动（PID $$）"
 rotate_log
 selfcheck
+rescue_repair_metamodule
 cleanup_trash
 boot_init
 refresh_status
