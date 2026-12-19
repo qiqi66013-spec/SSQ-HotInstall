@@ -3,6 +3,8 @@
 MODDIR=${0%/*}
 . "$MODDIR/bin/common.sh"
 
+rescue_repair_metamodule
+
 clean_field() {
     printf '%s' "$1" | tr -d '\r\n|'
 }
