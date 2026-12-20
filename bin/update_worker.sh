@@ -34,23 +34,37 @@ _ver_gt() {
 _fetch_latest() {
     _tmp="$_dl_dir/latest.$$"
     _fv=""
+    _fu=""
     rm -f "$_tmp"
-    # 优先读取官网 latest.json（快、免 API 限流；没有 hotinstall 字段时回退 GitHub API）
+    # 优先官网 latest.json（内置 hotinstall 版本与下载地址，免 API 限流）
     if "$BB" wget -q -T 12 -O "$_tmp" "https://qiqi66013-spec.github.io/ClickFloat/latest.json" >/dev/null 2>&1 && [ -s "$_tmp" ]; then
         _fv=$(sed -n 's/.*"hotinstall"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$_tmp" | head -n 1)
+        _fu=$(sed -n 's/.*"hotinstall_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$_tmp" | head -n 1)
     fi
-    if [ -z "$_fv" ]; then
+    # 兜底：GitHub Release API（不依赖固定 tag 名，直接取资产下载地址与资产版本号）
+    if [ -z "$_fv" ] || [ -z "$_fu" ]; then
         rm -f "$_tmp"
         if "$BB" wget -q -T 15 -O "$_tmp" "https://api.github.com/repos/qiqi66013-spec/SSQ-HotInstall/releases/latest" >/dev/null 2>&1 && [ -s "$_tmp" ]; then
-            _fv=$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"hotinstall-v\([^"]*\)".*/\1/p' "$_tmp" | head -n 1)
+            _fa=$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"SSQ-hotinstall-v\([^"]*\)\.zip".*/\1/p' "$_tmp" | head -n 1)
+            _au=$(sed -n 's/.*"browser_download_url"[[:space:]]*:[[:space:]]*"\([^"]*SSQ-hotinstall-v[^"]*\.zip\)".*/\1/p' "$_tmp" | head -n 1)
+            _tv=$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"hotinstall-v\([^"]*\)".*/\1/p' "$_tmp" | head -n 1)
+            [ -n "$_fa" ] && _fv=$_fa
+            [ -z "$_fv" ] && _fv=$_tv
+            [ -n "$_au" ] && _fu=$_au
         fi
     fi
+    if [ -z "$_fu" ] && [ -n "$_fv" ]; then
+        _fu="https://github.com/qiqi66013-spec/SSQ-HotInstall/releases/download/hotinstall-v$_fv/SSQ-hotinstall-v$_fv.zip"
+    fi
     rm -f "$_tmp"
-    printf '%s' "$_fv"
+    printf '%s|%s' "$_fv" "$_fu"
 }
 
 _write_result "checking"
-_latest=$(_fetch_latest)
+_info=$(_fetch_latest)
+_latest=${_info%%|*}
+_dlurl=${_info#*|}
+[ "$_dlurl" = "$_info" ] && _dlurl=""
 if [ -z "$_latest" ]; then
     _write_result "error 检查更新失败（网络不可用）"
     exit 0
@@ -68,7 +82,11 @@ fi
 _write_result "downloading $_latest"
 _zip="$_dl_dir/SSQ-hotinstall-$_latest.zip"
 rm -f "$_zip"
-if ! "$BB" wget -q -T 90 -O "$_zip" "https://github.com/qiqi66013-spec/SSQ-HotInstall/releases/download/hotinstall-v$_latest/SSQ-hotinstall-v$_latest.zip" >/dev/null 2>&1 || [ ! -s "$_zip" ]; then
+if [ -z "$_dlurl" ]; then
+    _write_result "error 未找到更新包下载地址"
+    exit 0
+fi
+if ! "$BB" wget -q -T 90 -O "$_zip" "$_dlurl" >/dev/null 2>&1 || [ ! -s "$_zip" ]; then
     rm -f "$_zip"
     _write_result "error 下载更新包失败"
     exit 0
