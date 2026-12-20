@@ -729,6 +729,47 @@ button.danger:active { background:linear-gradient(145deg, rgba(240,120,120,.9), 
 input[type=file] { width:100%; max-width:100%; font-size:12px; }
 code { background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.7); border-radius:6px; padding:1px 5px; font-size:11px; color:#1c1c1e; }
 @media (max-width:520px) { .stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* v2.4 自动跟随系统模式（系统深色时的界面配色） */
+html.sys-dark { --bg:#0d1014; --card:#15181d; --card2:#1b2029; --text:#e8f0fb; --muted:#8fa1b8; --line:#2a303a; --accent:#6fcf97; --ok:#6fcf97; --warn:#ffb020; --err:#ff6b6b; }
+html.sys-dark #app, html.sys-dark #app * { color: rgba(232,240,251,var(--text-alpha,1)) !important; }
+html.sys-dark #app input::placeholder, html.sys-dark #app textarea::placeholder { color: rgba(150,165,185,var(--text-alpha,1)) !important; }
+html.sys-dark #app button.primary, html.sys-dark #app button.green, html.sys-dark #app .catbtn.active, html.sys-dark #app #nodeSortBtn.active, html.sys-dark #app #nodeTimeoutBtn.active, html.sys-dark #app .card-tabs button.active, html.sys-dark #app .app-modes button.active[data-mode="proxy"], html.sys-dark #app .app-modes button.active[data-mode="rule"], html.sys-dark #app .diag-bad { color: rgba(var(--btn-text-rgb,255,255,255),var(--text-alpha,1)) !important; }
+html.sys-dark #app .sub-current-btn, html.sys-dark #app .ua-item.active { color: rgba(126,226,168,var(--text-alpha,1)) !important; }
+html.sys-dark #app .modal-card, html.sys-dark #app .modal-card * { color: rgba(232,240,251,var(--modal-text-alpha,1)) !important; }
+html.sys-dark #app .modal-card input::placeholder, html.sys-dark #app .modal-card textarea::placeholder { color: rgba(150,165,185,var(--modal-text-alpha,1)) !important; }
+html.sys-dark #app .modal-card button.primary, html.sys-dark #app .modal-card button.green, html.sys-dark #app .modal-card .catbtn.active, html.sys-dark #app .modal-card #nodeSortBtn.active, html.sys-dark #app .modal-card #nodeTimeoutBtn.active, html.sys-dark #app .modal-card .card-tabs button.active, html.sys-dark #app .modal-card .app-modes button.active[data-mode="proxy"], html.sys-dark #app .modal-card .app-modes button.active[data-mode="rule"], html.sys-dark #app .modal-card .diag-bad { color: rgba(var(--btn-text-rgb,255,255,255),var(--modal-text-alpha,1)) !important; }
+html.sys-dark #app .modal-card .sub-current-btn, html.sys-dark #app .modal-card .ua-item.active { color: rgba(126,226,168,var(--modal-text-alpha,1)) !important; }
+html.sys-dark #app .latency.fast { color: #7ee2a8 !important; }
+html.sys-dark #app .latency.mid { color: #ffb020 !important; }
+html.sys-dark #app .latency.bad { color: #ff8a80 !important; }
+html.sys-dark #app .restart-status.success { color: #7ee2a8 !important; }
+html.sys-dark #app .restart-status.loading { color: #ff9f98 !important; }
+html.sys-dark button:not(.swatch-btn), html.sys-dark .app-modes button, html.sys-dark .ua-item, html.sys-dark .appearance-btn {
+  background: linear-gradient(145deg, rgba(44,51,62,var(--btn-alpha,.55)) 0%, rgba(24,28,35,var(--btn-alpha,.55)) 100%) !important;
+  border-color: #2c3440 !important;
+  box-shadow: 0 5px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
+html.sys-dark button.primary, html.sys-dark button.green, html.sys-dark .catbtn.active, html.sys-dark #nodeSortBtn.active, html.sys-dark #nodeTimeoutBtn.active, html.sys-dark .card-tabs button.active, html.sys-dark .app-modes button.active[data-mode="proxy"], html.sys-dark .app-modes button.active[data-mode="rule"] {
+  background: linear-gradient(145deg, rgba(var(--btn-rgb),.92) 0%, rgba(var(--btn-rgb),.72) 100%) !important;
+  border-color: rgba(255,255,255,.35) !important;
+}
+html.sys-dark button.ghost, html.sys-dark button.ghost.small { background: rgba(255,255,255,.08) !important; color: #cfe0f2 !important; }
+html.sys-dark button.node { background: linear-gradient(145deg, rgba(45,52,63,.85), rgba(28,33,41,.85)) !important; border-color: #313a46 !important; }
+html.sys-dark button.node.selected { background: linear-gradient(145deg, rgba(32,73,51,.92), rgba(22,52,37,.9)) !important; border-color: #34c759 !important; }
+html.sys-dark #app .app-modes button.active[data-mode="direct"] { background: linear-gradient(145deg, #4a5464 0%, #3a424f 100%) !important; color: #e8f0fb !important; }
+html.sys-dark input[type="text"], html.sys-dark input[type="search"], html.sys-dark textarea, html.sys-dark select {
+  background: linear-gradient(145deg, rgba(30,36,45,.9) 0%, rgba(19,23,29,.92) 100%) !important;
+  border-color: #2c3440 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05) !important;
+  color: #e8f0fb !important;
+}
+html.sys-dark .modal-card { background-color: rgba(21,24,29,var(--modal-alpha,.72)) !important; }
+html.sys-dark .footer { background: rgba(18,22,28,var(--card-alpha,.84)) !important; border-top-color:#2a303a !important; }
+html.sys-dark .check { color: #cfe0f2 !important; }
+html.sys-dark .opacity-row label, html.sys-dark .opacity-row span { color: #cfe0f2 !important; }
+html.sys-dark .diag-panel { background-color: rgba(21,24,29,.55) !important; }
+html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: rgba(255,255,255,.16) !important; color: #e8f0fb !important; }
 </style>
 </head>
 <body>
@@ -853,6 +894,13 @@ code { background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.7); b
 
   <section class="card" id="appearanceCard" data-card-slot="3">
     <div class="section-head"><h2>外观</h2></div>
+    <div class="switch-row" id="followSystemRow">
+      <div class="switch-copy">
+        <div class="switch-title">自动跟随系统模式</div>
+        <div class="hint">随系统深色 / 浅色自动切换界面配色；开启时用内置的浅色/深色配色，下面的自定义颜色在关闭后生效</div>
+      </div>
+      <label class="switch"><input id="followSystemToggle" type="checkbox"><span class="slider"></span></label>
+    </div>
     <div class="appearance-row">
       <button id="bgColorBtn" class="appearance-btn" type="button"><span id="bgSwatch" class="swatch"></span>背景图片</button>
       <input id="bgImageInput" type="file" accept="image/*" class="hidden">
@@ -860,7 +908,7 @@ code { background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.7); b
       <button id="btnColorBtn" class="appearance-btn" type="button"><span id="btnSwatch" class="swatch"></span>按钮颜色</button>
       <button id="opacityToggleBtn" class="appearance-btn" type="button"><span id="opacitySwatch" class="swatch opacity-swatch"></span>透明度</button>
     </div>
-    <div class="version-foot">SSQ热安装 v2.3</div>
+    <div class="version-foot">SSQ热安装 v2.4</div>
   </section>
 </div>
 
@@ -1013,7 +1061,7 @@ code { background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.7); b
   }
 
   var THEME_BG_DEFAULT = "#ffffff", THEME_CARD_DEFAULT = "#ffffff";
-  var themeState = { bg: THEME_BG_DEFAULT, bgImage: "", btnColor: "#6fcf97", cardOpacity: 0.84, btnOpacity: 0.55, textOpacity: 1, blurAmount: 18, modalOpacity: 0.72, modalBtnOpacity: 1, modalBlur: 34, modalTextOpacity: 1, cards: [{ color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }] };
+  var themeState = { followSystem: false, bg: THEME_BG_DEFAULT, bgImage: "", btnColor: "#6fcf97", cardOpacity: 0.84, btnOpacity: 0.55, textOpacity: 1, blurAmount: 18, modalOpacity: 0.72, modalBtnOpacity: 1, modalBlur: 34, modalTextOpacity: 1, cards: [{ color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }] };
   var colorMode = "bg", colorCard = 0, pickerState = null, imageTarget = "";
   function cloneTheme(t) { return JSON.parse(JSON.stringify(t)); }
   function btnTextColor(hex) {
@@ -1040,7 +1088,14 @@ code { background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.7); b
   }
   function applyThemeState(t) {
     t = t || themeState;
-    document.documentElement.style.setProperty("--bg", t.bg);
+    var followOn = !!t.followSystem;
+    var sysDark = false;
+    try { sysDark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) { sysDark = false; }
+    var followDark = followOn && sysDark;
+    document.documentElement.classList.toggle("sys-dark", followDark);
+    document.documentElement.classList.toggle("sys-follow", followOn);
+    var effBg = followOn ? (followDark ? "#0d1014" : "#e9ebef") : t.bg;
+    document.documentElement.style.setProperty("--bg", effBg);
     var brgb = hexToRgb(t.btnColor || "#6fcf97");
     var btxt = btnTextColor(t.btnColor || "#6fcf97");
     document.documentElement.style.setProperty("--btn-color", t.btnColor || "#6fcf97");
@@ -1075,8 +1130,8 @@ code { background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.7); b
     if (el("btnOpacity")) { el("btnOpacity").value = Math.round(ba * 100); el("btnOpacityVal").textContent = Math.round(ba * 100) + "%"; }
     var layer = el("bgLayer");
     if (layer) {
-      layer.style.backgroundColor = t.bg;
-      layer.style.backgroundImage = t.bgImage ? 'url("' + t.bgImage + '")' : "none";
+      layer.style.backgroundColor = effBg;
+      layer.style.backgroundImage = (!followOn && t.bgImage) ? 'url("' + t.bgImage + '")' : "none";
       layer.style.backgroundSize = "cover";
       layer.style.backgroundPosition = "center";
       layer.style.backgroundAttachment = "fixed";
@@ -1087,8 +1142,9 @@ code { background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.7); b
       var slot = Number(c.getAttribute("data-card-slot") || "0");
       if (!(slot >= 0 && slot < 4)) slot = 0;
       var item = t.cards[slot] || { color: THEME_CARD_DEFAULT, image: "" };
-      c.style.backgroundColor = withAlphaColor(item.color, ca);
-      c.style.backgroundImage = item.image ? 'url("' + item.image + '")' : "none";
+      var cardCol = followOn ? (followDark ? "#15181d" : "#ffffff") : item.color;
+      c.style.backgroundColor = withAlphaColor(cardCol, ca);
+      c.style.backgroundImage = (!followOn && item.image) ? 'url("' + item.image + '")' : "none";
       c.style.backgroundSize = "cover";
       c.style.backgroundPosition = "center";
     });
@@ -1127,12 +1183,14 @@ code { background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.7); b
       var mbl = localStorage.getItem("ssqModalBlur"); if (mbl !== null) themeState.modalBlur = Number(mbl);
       if (isNaN(themeState.modalBlur) || themeState.modalBlur < 0 || themeState.modalBlur > 60) themeState.modalBlur = 34;
       var mta = localStorage.getItem("ssqModalTextOpacity"); if (mta) themeState.modalTextOpacity = Number(mta) || 1;
+      themeState.followSystem = localStorage.getItem("ssqFollowSystem") === "1";
       var ci = localStorage.getItem("ssqCardImages");
       if (ci) {
         var imgs = JSON.parse(ci);
         if (Array.isArray(imgs)) themeState.cards.forEach(function (c, i) { if (imgs[i]) c.image = imgs[i]; });
       }
     } catch (e) { }
+    if (el("followSystemToggle")) el("followSystemToggle").checked = !!themeState.followSystem;
     applyThemeState();
   }
   function persistTheme() {
@@ -1820,6 +1878,22 @@ code { background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.7); b
     if (el("cardColorTabs")) Array.prototype.forEach.call(el("cardColorTabs").querySelectorAll("button"), function (b) {
       b.addEventListener("click", function () { colorCard = Number(b.dataset.card); renderColorPicker(); });
     });
+  if (el("followSystemToggle")) {
+    el("followSystemToggle").addEventListener("change", function () {
+      themeState.followSystem = this.checked;
+      try { localStorage.setItem("ssqFollowSystem", this.checked ? "1" : "0"); } catch (e) { }
+      applyThemeState();
+      toast(this.checked ? "已开启自动跟随系统模式" : "已关闭自动跟随系统模式");
+    });
+  }
+  try {
+    var sysDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    if (sysDarkQuery) {
+      var onSysModeChange = function () { if (themeState.followSystem) applyThemeState(); };
+      if (typeof sysDarkQuery.addEventListener === "function") sysDarkQuery.addEventListener("change", onSysModeChange);
+      else if (typeof sysDarkQuery.addListener === "function") sysDarkQuery.addListener(onSysModeChange);
+    }
+  } catch (e) { }
   el("channelBtn").addEventListener("click", openChannel);
   el("updateBtn").addEventListener("click", openUpdate);
 
