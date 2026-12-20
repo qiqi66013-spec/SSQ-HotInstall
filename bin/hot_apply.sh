@@ -20,33 +20,12 @@ fi
 rotate_log
 rescue_repair_metamodule
 
-# 加锁，避免守护进程与“操作”/WebUI 同时写模块目录
-_acquired=0
-for _try in 1 2 3; do
-    if mkdir "$LOCK_DIR" 2>/dev/null; then
-        _acquired=1
-        echo $$ > "$LOCK_DIR/pid"
-        break
-    fi
-    _old=$(cat "$LOCK_DIR/pid" 2>/dev/null)
-    _alive=0
-    if [ -n "$_old" ] && kill -0 "$_old" 2>/dev/null; then
-        _ocmd=$(tr '\0' ' ' < "/proc/$_old/cmdline" 2>/dev/null)
-        case "$_ocmd" in
-            *hot_apply.sh*) _alive=1 ;;
-        esac
-    fi
-    if [ "$_alive" = "1" ]; then
-        break
-    fi
-    # pid 缺失、已退出或已被其它进程复用：视为残留锁，清掉重试
-    rm -rf "$LOCK_DIR"
-done
-if [ "$_acquired" != "1" ]; then
+# 加锁：hot_apply 与 reload_worker 共用 $LOCK_DIR，避免并发写模块目录或重跑脚本
+if ! lock_acquire; then
     say "另一个热安装任务正在运行，稍后再试"
     exit 1
 fi
-trap 'rm -rf "$LOCK_DIR"' EXIT
+trap 'lock_release' EXIT
 
 FAILED=0
 APPLIED=0
@@ -191,8 +170,9 @@ apply_one() {
     # 4. post-mount 阶段
     run_module_stage "$_live" post-mount wait
 
-    # 5. 后台服务阶段
-    run_module_stage "$_live" service bg
+    # 5. 后台服务阶段（记录退出码供服务检查）
+    rm -f "$STATE_DIR/$_id.svcrc" "$STATE_DIR/$_id.svcpid" 2>/dev/null
+    run_module_stage "$_live" service bg "$STATE_DIR/$_id.svcrc" "$STATE_DIR/$_id.svcpid"
 
     # 6. boot-completed 阶段（系统已经启动完成，直接运行）
     run_module_stage "$_live" boot-completed bg
@@ -203,9 +183,7 @@ apply_one() {
             say "  含分区文件，已关闭自动重挂载（$NO_MOUNT_FILE），重启后生效"
         elif [ -f "$METAMODULE_DIR/metamount.sh" ]; then
             say "  含分区文件，自动重新执行元模块挂载"
-            ( export ASH_STANDALONE=1 KSU=true PATH="$PATH:$KSU_WORK_DIR/bin"; \
-              "$BB" sh "$METAMODULE_DIR/metamount.sh" </dev/null >>"$LOG_FILE" 2>&1 ) || \
-                say "  ! 元模块重新挂载失败，分区文件将在下次重启生效"
+            metamount_remount || say "  ! 元模块重新挂载失败，分区文件将在下次重启生效"
         else
             say "  注意：含 system/ 等分区文件，未检测到 meta-overlayfs，重启后生效"
         fi

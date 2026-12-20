@@ -11,7 +11,8 @@ METAMODULE_DIR=$ADB_DIR/metamodule
 
 MODULE_ID=hot_install_helper
 MODULE_DIR=$MODULES_DIR/$MODULE_ID
-MODULE_VERSION=2.3
+MODULE_VERSION=$(sed -n 's/^version=//p' "$MODULE_DIR/module.prop" 2>/dev/null | head -n 1 | tr -d '\r')
+[ -n "$MODULE_VERSION" ] || MODULE_VERSION=2.5
 HELPER_DIR=${KSU_HELPER_DIR:-$ADB_DIR/hot_install_helper}
 STATE_DIR=$HELPER_DIR/state
 TRASH_DIR=$HELPER_DIR/trash
@@ -31,6 +32,7 @@ PENDING_BOOT=$HELPER_DIR/pending_boot
 RESCUE_STATE=$HELPER_DIR/rescue.state
 RESCUE_DISABLED_LIST=$HELPER_DIR/rescue_disabled.list
 RELOAD_STATE=$HELPER_DIR/reload.state
+RELOAD_LOCK=$HELPER_DIR/reload.lock
 SNAPSHOT_BLACKLIST_FILE=$HELPER_DIR/snapshot_blacklist
 LOG_MAX=131072
 APPLY=$MODULE_DIR/bin/hot_apply.sh
@@ -38,6 +40,8 @@ APPLY=$MODULE_DIR/bin/hot_apply.sh
 NO_AUTO_FILE=$MODULE_DIR/no_auto
 AUTO_ZYGOTE_FILE=$MODULE_DIR/auto_zygote
 NO_MOUNT_FILE=$MODULE_DIR/no_mount_system
+AUTO_UPDATE_FILE=$MODULE_DIR/auto_update
+UPDATE_RESULT=$HELPER_DIR/update.result
 
 # 可在 $HELPER_DIR/config 中覆盖这些默认值
 SNAP_KEEP=3
@@ -143,6 +147,92 @@ daemon_running() {
     return 0
 }
 
+# ===== 统一锁管理（hot_apply / reload_worker 共用） =====
+_lock_pid_alive() {
+    _lpa_pid=$1
+    [ -n "$_lpa_pid" ] && kill -0 "$_lpa_pid" 2>/dev/null || return 1
+    _lpa_cmd=$(tr '\0' ' ' < "/proc/$_lpa_pid/cmdline" 2>/dev/null)
+    case "$_lpa_cmd" in
+        *hot_apply.sh*|*reload_worker.sh*|*update_worker.sh*) return 0 ;;
+    esac
+    return 1
+}
+
+lock_active() {
+    [ -d "$LOCK_DIR" ] || return 1
+    _lact_pid=$(cat "$LOCK_DIR/pid" 2>/dev/null)
+    [ "$_lact_pid" = "$$" ] && return 0
+    if _lock_pid_alive "$_lact_pid"; then
+        return 0
+    fi
+    rm -rf "$LOCK_DIR" 2>/dev/null
+    return 1
+}
+
+lock_acquire() {
+    _la_try=0
+    while [ "$_la_try" -lt 3 ]; do
+        if mkdir "$LOCK_DIR" 2>/dev/null; then
+            echo $$ > "$LOCK_DIR/pid" 2>/dev/null
+            _LOCK_HELD=1
+            return 0
+        fi
+        if lock_active; then
+            return 1
+        fi
+        _la_try=$((_la_try + 1))
+    done
+    return 1
+}
+
+lock_release() {
+    if [ "${_LOCK_HELD:-0}" = "1" ]; then
+        _lr_pid=$(cat "$LOCK_DIR/pid" 2>/dev/null)
+        if [ "$_lr_pid" = "$$" ] || [ -z "$_lr_pid" ]; then
+            rm -rf "$LOCK_DIR" 2>/dev/null
+        fi
+        _LOCK_HELD=0
+    fi
+}
+
+_reload_lock_pid_alive() {
+    _rla_pid=$1
+    [ -n "$_rla_pid" ] && kill -0 "$_rla_pid" 2>/dev/null || return 1
+    _rla_cmd=$(tr '\0' ' ' < "/proc/$_rla_pid/cmdline" 2>/dev/null)
+    case "$_rla_cmd" in
+        *reload_worker.sh*) return 0 ;;
+    esac
+    return 1
+}
+
+reload_lock_active() {
+    [ -d "$RELOAD_LOCK" ] || return 1
+    _rlact_pid=$(cat "$RELOAD_LOCK/pid" 2>/dev/null)
+    [ "$_rlact_pid" = "$$" ] && return 0
+    if _reload_lock_pid_alive "$_rlact_pid"; then
+        return 0
+    fi
+    rm -rf "$RELOAD_LOCK" 2>/dev/null
+    return 1
+}
+
+update_lock_active() {
+    [ -d "$HELPER_DIR/update.lock" ] || return 1
+    _uact_pid=$(cat "$HELPER_DIR/update.lock/pid" 2>/dev/null)
+    if [ -n "$_uact_pid" ] && kill -0 "$_uact_pid" 2>/dev/null; then
+        _uact_cmd=$(tr '\0' ' ' < "/proc/$_uact_pid/cmdline" 2>/dev/null)
+        case "$_uact_cmd" in
+            *update_worker.sh*) return 0 ;;
+        esac
+    fi
+    _uact_age=$(( $(date +%s) - $("$BB" stat -c %Y "$HELPER_DIR/update.lock" 2>/dev/null || echo 0) ))
+    if [ "$_uact_age" -lt 600 ]; then
+        return 0
+    fi
+    rm -rf "$HELPER_DIR/update.lock" 2>/dev/null
+    return 1
+}
+
 module_prop_val() {
     [ -f "$1/module.prop" ] || return 0
     grep "^$2=" "$1/module.prop" 2>/dev/null | head -n 1 | cut -d= -f2- | tr -d '\r'
@@ -162,6 +252,8 @@ refresh_status() {
     [ -f "$NO_AUTO_FILE" ] && _auto=0
     _zyg=0
     [ -f "$AUTO_ZYGOTE_FILE" ] && _zyg=1
+    _au=0
+    [ -f "$AUTO_UPDATE_FILE" ] && _au=1
     _bs=$(sed -n 's/^state=//p' "$BOOT_STATE" 2>/dev/null | head -n 1)
     [ -z "$_bs" ] && _bs=ok
     _vc=0
@@ -186,6 +278,7 @@ refresh_status() {
         echo "pending=$_pending"
         echo "auto=$_auto"
         echo "zygote=$_zyg"
+        echo "autoupdate=$_au"
         echo "boot=$_bs"
         echo "verify=$_vc"
         echo "last_changed=$_lc"
@@ -255,6 +348,8 @@ run_module_stage() {
     _msdir=$1
     _msstage=$2
     _msmode=$3
+    _msrc=${4:-}
+    _mspid=${5:-}
     _msf="$_msdir/$_msstage.sh"
     [ -f "$_msf" ] || return 0
     say "  执行 $_msstage.sh"
@@ -267,6 +362,11 @@ run_module_stage() {
         export PATH="$PATH:$KSU_WORK_DIR/bin"
         if [ "$_msmode" = wait ]; then
             "$BB" timeout 10 "$BB" sh "$_msf" </dev/null >>"$LOG_FILE" 2>&1
+        elif [ -n "$_msrc" ]; then
+            # 记录 service.sh 退出码与包装进程 PID，供 verify_tick 精准校验
+            rm -f "$_msrc" "$_mspid" 2>/dev/null
+            "$BB" setsid "$BB" sh -c 'sh "$1" </dev/null >>"$2" 2>&1; echo $? > "$3"' sh "$_msf" "$LOG_FILE" "$_msrc" >/dev/null 2>&1 &
+            [ -n "$_mspid" ] && echo $! > "$_mspid" 2>/dev/null
         else
             "$BB" setsid "$BB" sh "$_msf" </dev/null >>"$LOG_FILE" 2>&1 &
         fi
@@ -274,6 +374,47 @@ run_module_stage() {
 }
 
 # ===== system.prop 记录与还原 =====
+# 另一个启用模块是否也定义了该 system.prop 键；返回 0 并输出其值
+prop_other_value() {
+    _pov_key=$1
+    _pov_self=$2
+    for _pov_d in "$MODULES_DIR"/*; do
+        [ -d "$_pov_d" ] || continue
+        _pov_id=${_pov_d##*/}
+        [ "$_pov_id" = "$_pov_self" ] && continue
+        [ "$_pov_id" = "$MODULE_ID" ] && continue
+        [ -f "$_pov_d/module.prop" ] || continue
+        [ -f "$_pov_d/disable" ] && continue
+        [ -f "$_pov_d/remove" ] && continue
+        [ -f "$_pov_d/system.prop" ] || continue
+        _pov_line=$(sed 's/\r$//' "$_pov_d/system.prop" 2>/dev/null | awk -v k="$_pov_key" 'index($0, k "=") == 1 { print; exit }')
+        if [ -n "$_pov_line" ]; then
+            printf '%s' "${_pov_line#*=}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+module_has_partition_dirs() {
+    _mhp_dir=$1
+    [ -d "$_mhp_dir" ] || return 1
+    for _mhp_p in system vendor product system_ext odm oem; do
+        [ -d "$_mhp_dir/$_mhp_p" ] && return 0
+    done
+    return 1
+}
+
+# 重新执行元模块挂载（meta-overlayfs 等），失败返回 1
+metamount_remount() {
+    [ -f "$NO_MOUNT_FILE" ] && return 0
+    [ -f "$METAMODULE_DIR/metamount.sh" ] || return 1
+    (
+        export ASH_STANDALONE=1 KSU=true PATH="$PATH:$KSU_WORK_DIR/bin"
+        "$BB" sh "$METAMODULE_DIR/metamount.sh" </dev/null >>"$LOG_FILE" 2>&1
+    )
+}
+
 restore_removed_props() {
     _rdir=$1
     _rid=$2
@@ -289,6 +430,12 @@ restore_removed_props() {
         esac
         [ -n "$_rkey" ] || continue
         if [ -f "$_rpropfile" ] && awk -F= -v k="$_rkey" '$1==k {found=1} END{exit !found}' "$_rpropfile" 2>/dev/null; then
+            continue
+        fi
+        if _rother=$(prop_other_value "$_rkey" "$_rid"); then
+            say "  $_rkey 仍由其他模块定义，切换为其他模块的值"
+            "$KSUD" resetprop -n "$_rkey" "$_rother" >>"$LOG_FILE" 2>&1
+            rm -f "$_sp/$_rkey" "$_sp/$_rkey.unset" 2>/dev/null
             continue
         fi
         say "  还原 system.prop: $_rkey"
@@ -316,6 +463,12 @@ restore_all_props() {
             *) _rakey=$_raname ;;
         esac
         [ -n "$_rakey" ] || continue
+        if _raother=$(prop_other_value "$_rakey" "$_raid"); then
+            logonly "属性 $_rakey 仍由其他模块定义，切换为其他模块的值"
+            "$KSUD" resetprop -n "$_rakey" "$_raother" >>"$LOG_FILE" 2>&1
+            rm -f "$_rasp/$_rakey" "$_rasp/$_rakey.unset" 2>/dev/null
+            continue
+        fi
         logonly "回滚属性: $_rakey"
         if [ -f "$_rasp/$_rakey.unset" ]; then
             "$KSUD" resetprop --delete "$_rakey" >>"$LOG_FILE" 2>&1 || \
@@ -620,6 +773,12 @@ rollback_module() {
         return 2
     fi
     _rlive="$MODULES_DIR/$_rid"
+    _rneed_mount=0
+    if module_has_partition_dirs "$_rsd/module"; then
+        _rneed_mount=1
+    elif [ -d "$_rlive" ] && module_has_partition_dirs "$_rlive"; then
+        _rneed_mount=1
+    fi
 
     # 回滚前检查与其他模块的属性键 / 分区文件冲突或重复，并给出提示（不阻断回滚）
     _rconf=$(conflict_check "$_rid" "$_rsnap" 2>/dev/null)
@@ -679,6 +838,9 @@ rollback_module() {
     fi
     restore_all_props "$_rid"
     load_props "$_rlive" "$_rid"
+    if [ "$_rneed_mount" = "1" ] && [ ! -f "$NO_MOUNT_FILE" ] && [ -f "$METAMODULE_DIR/metamount.sh" ]; then
+        metamount_remount || logonly "回滚 $_rid 后元模块重新挂载失败，需重启确认"
+    fi
     if [ -f "$_rlive/service.sh" ]; then
         run_module_stage "$_rlive" service bg
     fi
@@ -707,6 +869,9 @@ hot_uninstall_module() {
         printf 'skip' > "$STATE_DIR/$_ruid.result"
         return 0
     fi
+
+    _ru_part=0
+    module_has_partition_dirs "$_rulive" && _ru_part=1
 
     say "卸载模块：$_ruid"
 
@@ -752,6 +917,10 @@ hot_uninstall_module() {
     if [ -f "$LAST_GOOD" ]; then
         grep -v "^${_ruid}|" "$LAST_GOOD" > "$LAST_GOOD.tmp.$$" 2>/dev/null
         mv -f "$LAST_GOOD.tmp.$$" "$LAST_GOOD" 2>/dev/null
+    fi
+    if [ "$_ru_part" = "1" ] && [ ! -f "$NO_MOUNT_FILE" ] && [ -f "$METAMODULE_DIR/metamount.sh" ]; then
+        say "  含分区文件，重新执行元模块挂载"
+        metamount_remount || say "  ! 元模块重新挂载失败，请在下次重启后确认"
     fi
 
     refresh_status
@@ -853,37 +1022,7 @@ reload_all_modules() {
     return 0
 }
 
-# ===== 服务启动检查 =====
-service_running() {
-    _srid=$1
-    # 常见情况进程 cmdline 就带模块路径，先用 pgrep 快速判断，避免每次扫描整个 /proc
-    if [ -n "$BB" ]; then
-        "$BB" pgrep -f "/modules/$_srid/" >/dev/null 2>&1 && return 0
-        "$BB" pgrep -f "/modules/$_srid " >/dev/null 2>&1 && return 0
-    fi
-    for _srp in /proc/[0-9]*; do
-        [ -d "$_srp" ] || continue
-        _srcmd=$(tr '\0' ' ' < "$_srp/cmdline" 2>/dev/null)
-        case "$_srcmd" in
-            *"/modules/$_srid/"*|*"/modules/$_srid "*) return 0 ;;
-        esac
-        _srcwd=$(readlink "$_srp/cwd" 2>/dev/null)
-        case "$_srcwd" in
-            *"/modules/$_srid"|*"/modules/$_srid/"*) return 0 ;;
-        esac
-        _srexe=$(readlink "$_srp/exe" 2>/dev/null)
-        case "$_srexe" in
-            *"/modules/$_srid/"*) return 0 ;;
-        esac
-    done
-    for _srpf in "$MODULES_DIR/$_srid"/*.pid "$MODULES_DIR/$_srid"/run/*.pid "$MODULES_DIR/$_srid"/cache/*.pid; do
-        [ -f "$_srpf" ] || continue
-        _srpid=$(tr -dc '0-9' < "$_srpf" 2>/dev/null)
-        [ -n "$_srpid" ] && kill -0 "$_srpid" 2>/dev/null && return 0
-    done
-    return 1
-}
-
+# ===== 服务脚本执行校验 =====
 arm_verify() {
     _avid=$1
     _avsnap=${2:-}
@@ -892,54 +1031,90 @@ arm_verify() {
     case "$_avtimeout" in ''|*[!0-9]*|0) _avtimeout=120 ;; esac
     mkdir -p "$VERIFY_DIR" 2>/dev/null
     _avdl=$(( $(date +%s) + _avtimeout ))
-    printf '%s|%s\n' "$_avdl" "$_avsnap" > "$VERIFY_DIR/$_avid" 2>/dev/null
-    logonly "服务检查：$_avid 需在 ${_avtimeout}s 内启动"
+    printf '%s|%s|%s\n' "$_avdl" "$_avsnap" "$(read_boot_id)" > "$VERIFY_DIR/$_avid" 2>/dev/null
+    logonly "服务检查：$_avid 将在执行后校验（超时 ${_avtimeout}s）"
 }
 
 verify_tick() {
     [ -d "$VERIFY_DIR" ] || return 0
     _vnow=$(date +%s)
+    _vboot=$(read_boot_id 2>/dev/null)
     for _vf in "$VERIFY_DIR"/*; do
         [ -f "$_vf" ] || continue
         _vid=${_vf##*/}
+        _vrcfile="$STATE_DIR/$_vid.svcrc"
+        _vpidfile="$STATE_DIR/$_vid.svcpid"
         _vcontent=$(cat "$_vf" 2>/dev/null)
         _vdl=${_vcontent%%|*}
-        _vsnap=${_vcontent#*|}
-        [ "$_vsnap" = "$_vcontent" ] && _vsnap=""
+        _vrest=${_vcontent#*|}
+        if [ "$_vrest" = "$_vcontent" ]; then
+            _vsnap=""
+            _vbid=""
+        else
+            _vsnap=${_vrest%%|*}
+            _vbid=${_vrest#*|}
+            [ "$_vbid" = "$_vrest" ] && _vbid=""
+        fi
         case "$_vdl" in ''|*[!0-9]*) _vdl=$_vnow ;; esac
+        # 旧格式或来自上一次开机的验证记录直接丢弃，避免重启后误回滚
+        if [ -z "$_vbid" ] || { [ -n "$_vboot" ] && [ "$_vbid" != "$_vboot" ]; }; then
+            rm -f "$_vf" "$_vrcfile" "$_vpidfile" 2>/dev/null
+            continue
+        fi
         if [ ! -d "$MODULES_DIR/$_vid" ] || [ -f "$MODULES_DIR/$_vid/disable" ]; then
-            rm -f "$_vf" 2>/dev/null
+            rm -f "$_vf" "$_vrcfile" "$_vpidfile" 2>/dev/null
             continue
         fi
-        if service_running "$_vid"; then
-            rm -f "$_vf" 2>/dev/null
-            logonly "服务已启动：$_vid"
-            continue
+        _vfail=""
+        if [ -f "$_vrcfile" ]; then
+            _vrc=$(cat "$_vrcfile" 2>/dev/null)
+            case "$_vrc" in ''|*[!0-9]*) _vrc=1 ;; esac
+            if [ "$_vrc" = "0" ]; then
+                rm -f "$_vf" "$_vrcfile" "$_vpidfile" 2>/dev/null
+                logonly "服务脚本已执行完成：$_vid"
+                continue
+            fi
+            _vfail="服务脚本执行失败（退出码 $_vrc）"
+        else
+            _vpid=$(cat "$_vpidfile" 2>/dev/null)
+            if [ -n "$_vpid" ] && kill -0 "$_vpid" 2>/dev/null; then
+                _vcmd=$(tr '\0' ' ' < "/proc/$_vpid/cmdline" 2>/dev/null)
+                case "$_vcmd" in
+                    *service.sh*)
+                        rm -f "$_vf" "$_vrcfile" "$_vpidfile" 2>/dev/null
+                        logonly "服务脚本运行中：$_vid"
+                        continue
+                        ;;
+                esac
+            fi
+            if [ "$_vnow" -lt "$_vdl" ]; then
+                continue
+            fi
+            _vfail="服务启动超时"
         fi
-        [ "$_vnow" -lt "$_vdl" ] && continue
 
-        rm -f "$_vf" 2>/dev/null
+        rm -f "$_vf" "$_vrcfile" "$_vpidfile" 2>/dev/null
         if is_critical "$_vid"; then
-            logonly "关键模块 $_vid 服务未在 $SERVICE_TIMEOUT 秒内启动，已跳过自动回滚"
-            notify "关键模块 $_vid 服务未启动，请手动检查"
+            logonly "关键模块 $_vid $_vfail，已跳过自动回滚"
+            notify "关键模块 $_vid $_vfail，请手动检查"
             continue
         fi
         if [ -n "$_vsnap" ] && [ -f "$SNAP_ROOT/$_vid/$_vsnap/meta" ]; then
             if rollback_module "$_vid" "$_vsnap" auto >/dev/null 2>&1; then
-                logonly "服务超时，已回滚 $_vid 到快照 $_vsnap"
-                record_error "$_vid" "服务启动超时，已自动回滚到 $_vsnap"
-                notify "模块 $_vid 服务启动超时，已回滚上一版"
+                logonly "$_vfail，已回滚 $_vid 到快照 $_vsnap"
+                record_error "$_vid" "$_vfail，已自动回滚到 $_vsnap"
+                notify "模块 $_vid $_vfail，已回滚上一版"
             else
                 : > "$MODULES_DIR/$_vid/disable"
-                logonly "服务超时且回滚失败，已禁用 $_vid"
-                record_error "$_vid" "服务启动超时且回滚失败，已禁用"
-                notify "模块 $_vid 服务超时，回滚失败，已禁用"
+                logonly "$_vfail 且回滚失败，已禁用 $_vid"
+                record_error "$_vid" "$_vfail 且回滚失败，已禁用"
+                notify "模块 $_vid $_vfail，回滚失败，已禁用"
             fi
         else
             : > "$MODULES_DIR/$_vid/disable"
-            logonly "服务超时且无可用快照，已禁用 $_vid"
-            record_error "$_vid" "服务启动超时且无可用快照，已禁用"
-            notify "模块 $_vid 服务启动超时，已禁用"
+            logonly "$_vfail 且无可用快照，已禁用 $_vid"
+            record_error "$_vid" "$_vfail 且无可用快照，已禁用"
+            notify "模块 $_vid $_vfail，已禁用"
         fi
     done
 }

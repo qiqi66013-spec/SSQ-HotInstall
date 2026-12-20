@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SSQ热安装</title>
+<meta name="ssq-version" content="2.5">
+<meta name="ssq-channel" content="hotinstall">
+<meta name="ssq-ui" content="SSQ normal 5.9.5">
 <style>
 :root {
   --bg: #000000;
@@ -78,7 +81,7 @@ button {
   appearance: none; border: 1px solid var(--line); border-radius: 10px;
   background: #16233a; color: var(--text); padding: 9px 12px;
   font-size: 13px; font-family: inherit; cursor: pointer;
-  transition: background .15s, border-color .15s, opacity .15s;
+  transition: background calc(.15s * var(--anim-scale, 1)), border-color calc(.15s * var(--anim-scale, 1)), opacity calc(.15s * var(--anim-scale, 1));
   -webkit-tap-highlight-color: transparent;
 }
 button:active { background: #1d2e4b; }
@@ -243,12 +246,12 @@ select:focus { border-color: rgba(42, 171, 238, .7); }
 .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
 .switch .slider {
   position: absolute; inset: 0; border-radius: 999px; background: #334155;
-  transition: background .18s ease;
+  transition: background calc(.18s * var(--anim-scale, 1)) ease;
 }
 .switch .slider:before {
   content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px;
   border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
-  transition: transform .18s ease;
+  transition: transform calc(.18s * var(--anim-scale, 1)) ease;
 }
 .switch input:checked + .slider { background: var(--accent); }
 .switch input:checked + .slider:before { transform: translateX(20px); }
@@ -394,7 +397,7 @@ h1, h2, .switch-title, .app-label, .node-name, .section-head h2 { font-weight:70
 #uaModal, #colorModal { z-index:9999 !important; }
 
 .sub-current-btn { color:#1c8f45 !important; background:#eafaf0 !important; border-color:#b7ebc9 !important; font-weight:700; }
-.diag-panel.diag-ok { background:transparent !important; border-color:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; transition:opacity .8s ease, filter .8s ease; }
+.diag-panel.diag-ok { background:transparent !important; border-color:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; transition:opacity calc(.8s * var(--anim-scale, 1)) ease, filter calc(.8s * var(--anim-scale, 1)) ease; }
 .diag-panel.diag-ok.diag-fade { opacity:0; filter:blur(12px); }
 /* water droplet glass for modals and diagnostic card */
 .modal-card { background-color:rgba(255,255,255,.74) !important; background-image:radial-gradient(circle at 18% 26%,rgba(255,255,255,.95) 0 1.2px,rgba(255,255,255,.32) 2px,transparent 4px),radial-gradient(ellipse at 72% 58%,rgba(255,255,255,.68) 0 2px,rgba(255,255,255,.22) 4px,transparent 7px),radial-gradient(circle at 42% 82%,rgba(210,235,248,.55) 0 1.5px,rgba(255,255,255,.16) 3px,transparent 5px),radial-gradient(circle at 86% 18%,rgba(255,255,255,.55) 0 1px,transparent 3px) !important; background-size:110px 140px,170px 200px,80px 100px,130px 170px !important; -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3); border:1px solid rgba(255,255,255,.7) !important; animation:waterSlide 14s linear infinite; }
@@ -407,7 +410,7 @@ h1, h2, .switch-title, .app-label, .node-name, .section-head h2 { font-weight:70
 .modal-card { background-color:rgba(255,255,255,.56) !important; -webkit-backdrop-filter:blur(24px) saturate(1.35); backdrop-filter:blur(24px) saturate(1.35); background-image:radial-gradient(circle at 16% 22%,rgba(255,255,255,.98) 0 1.6px,rgba(255,255,255,.45) 2.6px,transparent 5px),radial-gradient(ellipse at 70% 52%,rgba(255,255,255,.75) 0 2.4px,rgba(255,255,255,.28) 4.5px,transparent 8px),radial-gradient(circle at 42% 78%,rgba(205,232,248,.75) 0 1.8px,rgba(255,255,255,.22) 3.2px,transparent 6px),radial-gradient(circle at 86% 16%,rgba(255,255,255,.65) 0 1.4px,rgba(255,255,255,.18) 2.6px,transparent 5px),radial-gradient(ellipse at 28% 60%,rgba(255,255,255,.55) 0 2px,transparent 6px) !important; background-size:120px 150px,180px 210px,90px 110px,140px 180px,160px 190px !important; animation:waterSlide 16s linear infinite; }
 @keyframes waterSlide { from { background-position:0 0,0 0,0 0,0 0,0 0; } to { background-position:0 150px,0 210px,0 110px,0 180px,0 190px; } }
 .diag-panel { background-color:rgba(255,255,255,.30) !important; -webkit-backdrop-filter:blur(24px) saturate(1.35); backdrop-filter:blur(24px) saturate(1.35); }
-.diag-panel.diag-ok { transition:opacity 3s ease, filter 3s ease; }
+.diag-panel.diag-ok { transition:opacity calc(3s * var(--anim-scale, 1)) ease, filter calc(3s * var(--anim-scale, 1)) ease; }
 .diag-panel.diag-ok.diag-fade { opacity:0; filter:blur(18px); }
 .node-modal-card #nodeList { max-height:calc(4 * 88px + 3 * 8px); overflow:auto; }
 
@@ -607,7 +610,7 @@ button.primary, button.green, .catbtn.active, #nodeSortBtn.active, #nodeTimeoutB
 
 
 /* v442 font opacity */
-#app, #app * { color: rgba(17,17,17,var(--text-alpha,1)) !important; }
+#app, #app * { color: rgba(17,17,17,1) !important; }
 #app input::placeholder, #app textarea::placeholder { color: rgba(85,85,85,var(--text-alpha,1)) !important; opacity:1; }
 #app button.primary, #app button.green, #app .catbtn.active, #app #nodeSortBtn.active, #app #nodeTimeoutBtn.active, #app .card-tabs button.active, #app .app-modes button.active[data-mode="proxy"], #app .app-modes button.active[data-mode="rule"], #app .diag-bad { color: rgba(var(--btn-text-rgb,255,255,255),var(--text-alpha,1)) !important; }
 
@@ -667,7 +670,7 @@ button.primary, button.green, .catbtn.active, #nodeSortBtn.active, #nodeTimeoutB
 
 
 /* v5.3 restart status */
-#app .restart-status { position:fixed; left:50%; bottom:48px; transform:translateX(-50%); z-index:9998; font-size:16px; font-weight:800; color:rgba(17,17,17,var(--text-alpha,1)) !important; text-shadow:0 1px 2px rgba(255,255,255,.95),0 0 10px rgba(255,255,255,.85); pointer-events:none; opacity:1; filter:blur(0); transition:opacity 3s ease, filter 3s ease; white-space:nowrap; }
+#app .restart-status { position:fixed; left:50%; bottom:48px; transform:translateX(-50%); z-index:9998; font-size:16px; font-weight:800; color:rgba(17,17,17,var(--text-alpha,1)) !important; text-shadow:0 1px 2px rgba(255,255,255,.95),0 0 10px rgba(255,255,255,.85); pointer-events:none; opacity:1; filter:blur(0); transition:opacity calc(3s * var(--anim-scale, 1)) ease, filter calc(3s * var(--anim-scale, 1)) ease; white-space:nowrap; }
 #app .restart-status.success { color:rgba(21,133,68,var(--text-alpha,1)) !important; }
 #app .restart-status.fade { opacity:0; filter:blur(14px); }
 
@@ -676,61 +679,161 @@ button.primary, button.green, .catbtn.active, #nodeSortBtn.active, #nodeTimeoutB
 #app .restart-status.loading { color:rgba(229,115,115,var(--text-alpha,1)) !important; }
 
 
-/* ===== SSQ热安装 页面适配 ===== */
-#app { padding-bottom:150px !important; }
-.pill.ok { background: rgba(50,214,122,.16); color:#1c8f45; border-color: rgba(50,214,122,.4); }
-.pill.bad { background: rgba(255,107,107,.16); color:#c92a2a; border-color: rgba(255,107,107,.4); }
-.acc { padding:0 !important; overflow:hidden; }
-#app .acc-head { width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px !important; margin:0; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; color:rgba(17,17,17,var(--text-alpha,1)) !important; font-size:16px; font-weight:800; text-align:left; transform:none !important; }
-#app .acc-head:active { background:transparent !important; box-shadow:none !important; transform:none !important; }
-.acc-head .acc-meta { margin-left:auto; font-size:12px; font-weight:700; color:#8a94a6; }
-.acc-head .chev { font-size:20px; color:#8a94a6; transition:transform .2s; }
-.acc.open .acc-head .chev { transform:rotate(90deg); }
-.acc-body { display:none; padding:0 16px 16px; }
-.acc.open .acc-body { display:block; }
-.stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:4px; }
-.stat { background:rgba(255,255,255,.42); border:1px solid rgba(255,255,255,.65); border-radius:14px; padding:10px 4px; text-align:center; box-shadow:inset 0 1px 0 rgba(255,255,255,.8); }
-.stat .label { font-size:11px; color:#6f7680; font-weight:700; margin:0; }
-.stat .value { font-size:16px; font-weight:800; color:#1c1c1e; margin-top:3px; }
-.stat .value.ok { color:#1c8f45; } .stat .value.warn { color:#c76b00; } .stat .value.bad { color:#c92a2a; }
-.check { display:inline-flex; align-items:center; gap:6px; margin:0; color:#1c1c1e !important; font-weight:700; font-size:12px; }
-.check input { width:16px; height:16px; accent-color:#34c759; }
-.list { display:flex; flex-direction:column; gap:6px; }
-.item { display:flex; align-items:center; gap:8px; padding:10px 12px; border-radius:14px; background:rgba(255,255,255,.42); border:1px solid rgba(255,255,255,.65); color:#1c1c1e; font-size:13px; box-shadow:inset 0 1px 0 rgba(255,255,255,.8); }
-.item .name { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; font-weight:700; }
-.item .tag { font-size:10px; font-weight:700; padding:2px 6px; border-radius:999px; background:#fff4e5; color:#c76b00; border:1px solid #ffd7a8; }
-#log, #errorLog, #compareResult { margin:0; padding:12px; border-radius:14px; background:rgba(255,255,255,.45); border:1px solid rgba(255,255,255,.65); color:#3a3f47; font-size:11px; line-height:1.55; max-height:300px; overflow:auto; white-space:pre-wrap; word-break:break-all; font-family:ui-monospace,Menlo,Consolas,monospace; box-shadow:inset 0 1px 0 rgba(255,255,255,.8); }
-.mod { border:1px solid rgba(255,255,255,.65); background:rgba(255,255,255,.36); border-radius:16px; margin-bottom:8px; overflow:hidden; box-shadow:inset 0 1px 0 rgba(255,255,255,.8); }
-#app .mod-head { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px !important; background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; color:#1c1c1e !important; text-align:left; transform:none !important; }
-#app .mod-head:active { background:transparent !important; }
-.mtitle { min-width:0; flex:1 1 auto; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-.mtitle b { font-size:14px; color:#1c1c1e; }
-.mid, .mmeta { font-size:11px; color:#6f7680; font-weight:700; }
-.mod-body { display:none; padding:0 12px 12px; }
-.mod.open .mod-body { display:block; }
-.mod-tools { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
-.snap { display:flex; align-items:flex-start; gap:8px; padding:9px 10px; border-radius:12px; background:rgba(255,255,255,.42); border:1px solid rgba(255,255,255,.65); margin-bottom:6px; }
-.snap-info { flex:1 1 auto; min-width:0; font-size:12px; color:#3a3f47; line-height:1.5; }
-.snap-info b { color:#1c1c1e; }
-.sid { color:#6f7680; font-size:11px; }
-.snap-actions { display:flex; flex-direction:column; gap:4px; flex:0 0 auto; }
-.snap-actions button { padding:4px 8px !important; font-size:11px !important; border-radius:9px !important; }
-.tagline { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:999px; background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.8); color:#5a6270; font-size:10px; }
-.tag.crit { background:#eafaf0; color:#1c8f45; border:1px solid #b7ebc9; }
-.tag.blk { background:#f2f2f7; color:#6f7680; border:1px solid #e2e4e8; }
-.empty { padding:10px 2px; }
-.footer { position:fixed; left:0; right:0; bottom:0; z-index:20; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); background:rgba(255,255,255,var(--card-alpha,.84)); border-top:1px solid rgba(255,255,255,.65); -webkit-backdrop-filter:blur(var(--blur-amount,18px)) saturate(1.25); backdrop-filter:blur(var(--blur-amount,18px)) saturate(1.25); }
-.footer-inner { max-width:820px; margin:0 auto; display:flex; gap:10px; }
-.foot-btn { flex:1; font-size:15px; font-weight:800; padding:11px 8px; border-radius:14px; }
-.toast { position:fixed; left:50%; bottom:150px; transform:translateX(-50%) translateY(20px); z-index:9999; background:rgba(255,255,255,.92); border:1px solid rgba(255,255,255,.85); color:#1c1c1e; padding:10px 16px; border-radius:999px; font-size:13px; font-weight:700; opacity:0; transition:.2s; max-width:90vw; text-align:center; pointer-events:none; box-shadow:0 10px 30px rgba(20,40,60,.18); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
-.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
-button.danger { background:linear-gradient(145deg, rgba(255,140,140,.88), rgba(230,80,80,.78)) !important; border-color:rgba(255,255,255,.65) !important; color:#fff !important; box-shadow:0 7px 16px rgba(180,50,50,.18), inset 0 1px 0 rgba(255,255,255,.65) !important; }
-button.danger:active { background:linear-gradient(145deg, rgba(240,120,120,.9), rgba(210,70,70,.8)) !important; }
-input[type=file] { width:100%; max-width:100%; font-size:12px; }
-code { background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.7); border-radius:6px; padding:1px 5px; font-size:11px; color:#1c1c1e; }
-@media (max-width:520px) { .stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
-/* v2.4 自动跟随系统模式（系统深色时的界面配色） */
+/* v5.9.5 设置项 / 订阅配置导入导出 / 容差弹窗 */
+.row.row4 button { flex:1 1 0; padding:10px 4px; font-size:12px; }
+#opacityModal, #toleranceModal { z-index:9999 !important; }
+.sub-card-body { flex-wrap: wrap; }
+.sub-actions { display:flex; gap:6px; flex:0 0 auto; margin-left:auto; }
+.sub-actions button { flex:0 0 auto; margin:0; }
+.newapp-policy { display:flex; gap:6px; flex:0 0 auto; }
+.newapp-policy button { flex:0 0 auto; }
+.newapp-policy button.active { background:#6fcf97 !important; color:#fff !important; border-color:#6fcf97 !important; }
+.tol-options { display:flex; gap:8px; margin-top:10px; }
+.tol-options .tol-opt { flex:1 1 0; }
+.tol-options .tol-opt.active { background:#6fcf97 !important; color:#fff !important; border-color:#6fcf97 !important; }
+
+/* v5.9.5 流畅优化：去掉逐元素实时背景模糊（卡片/按钮/输入框/开关），仅保留弹窗轻量玻璃；停掉水面位移无限动画，减少每帧重绘 */
+#app .card, #app button:not(.swatch-btn), #app .app-modes button, #app .ua-item,
+#app .appearance-btn, #app .switch .slider, #app input[type="text"], #app input[type="search"],
+#app textarea, #app select, #app .diag-panel, #app .bottom-nav {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#app .modal-card {
+  -webkit-backdrop-filter: blur(10px) saturate(1.2) !important;
+  backdrop-filter: blur(10px) saturate(1.2) !important;
+}
+#app .modal-card, #app .diag-panel, .modal-card, .diag-panel {
+  animation: none !important;
+}
+#app .card { box-shadow: 0 2px 10px rgba(27,35,48,.05) !important; }
+#bgLayer { will-change: transform; transform: translateZ(0); }
+
+/* ===== v5.9.5：标题版本标签 + 毛玻璃按钮 + 悬浮力度 ===== */
+.edition-tag { font-size:12px; font-weight:700; margin-left:6px; opacity:.55; letter-spacing:0; vertical-align:middle; }
+/* 全部按钮毛玻璃（颜色跟随「按钮颜色」设置 --btn-rgb，含管理订阅） */
+#app button, #app .appearance-btn, #app .catbtn, #app .tol-opt, #app .app-modes button,
+#app .swatch-btn, #app .card-tabs button, #app .ua-item, #app .submanage {
+  background: linear-gradient(160deg, rgba(255,255,255,var(--btn-alpha,.55)), rgba(var(--btn-rgb),calc(var(--btn-alpha,.55) * .4))) !important;
+  border: 1px solid rgba(255,255,255,.7) !important;
+  transition: transform calc(.3s * var(--anim-scale, 1)) cubic-bezier(.34,1.56,.64,1) !important;
+}
+#app button.primary, #app button.green {
+  background: linear-gradient(160deg, rgba(var(--btn-rgb),calc(var(--btn-alpha,.55) * 1.2)), rgba(var(--btn-rgb),calc(var(--btn-alpha,.55) * .7))) !important;
+}
+#app button:active { transform: scale(.95) !important; }
+@media (hover:hover) { #app button:hover { transform: scale(1.035) !important; } }
+
+/* 悬浮力度：4 条滑条 → CSS 变量 */
+:root { --float-text-strength:.3; --float-btn-strength:.3; --float-card-strength:.3; --float-modal-strength:.3; }
+#app .card {
+  box-shadow: 0 calc(var(--float-card-strength) * 28px) calc(var(--float-card-strength) * 56px) rgba(20,35,50,calc(var(--float-card-strength) * .30)), 0 1px 2px rgba(27,35,48,.04) !important;
+}
+#app .modal-card {
+  box-shadow: 0 calc(var(--float-modal-strength) * 30px) calc(var(--float-modal-strength) * 70px) rgba(0,0,0,calc(var(--float-modal-strength) * .45)) !important;
+}
+#app button, #app .appearance-btn, #app .switch .slider {
+  box-shadow: 0 calc(var(--float-btn-strength) * 12px) calc(var(--float-btn-strength) * 26px) rgba(20,40,30,calc(var(--float-btn-strength) * .32)) !important;
+}
+#app h1, #app h2, #app .switch-title, #app #current {
+  text-shadow: 0 calc(var(--float-text-strength) * 2px) calc(var(--float-text-strength) * 8px) rgba(0,0,0,calc(var(--float-text-strength) * .30)) !important;
+}
+
+
+/* ---- v5.9.5 续：开关颜色（按钮颜色弹窗里的「开关颜色」页签） ---- */
+#app .switch input:checked + .slider {
+  background: linear-gradient(180deg, rgba(var(--switch-rgb,var(--btn-rgb)),.98), rgba(var(--switch-rgb,var(--btn-rgb)),.80)) !important;
+}
+
+/* 测速延迟颜色：0-200 绿 / 201-400 黄 / >400 红 */
+#app .latency.fast { color: #16a34a !important; }
+#app .latency.mid { color: #d9a400 !important; }
+#app .latency.slow { color: #e53935 !important; }
+#app .latency.bad { color: #e53935 !important; }
+
+/* 代理应用 · 直连/代理/规则：未点击跟 UI 走，点击后 代理=浅绿、规则=浅黄（固定色） */
+#app .app-modes button.active[data-mode="proxy"] {
+  background: linear-gradient(160deg, #c3f2d6 0%, #96e3b5 100%) !important;
+  color: #0b3d22 !important;
+  border-color: rgba(255,255,255,.75) !important;
+}
+#app .app-modes button.active[data-mode="rule"] {
+  background: linear-gradient(160deg, #ffeda8 0%, #ffd76b 100%) !important;
+  color: #5a4200 !important;
+  border-color: rgba(255,255,255,.75) !important;
+}
+
+/* ===== v5.9.5 续2：全局透明度 / 开关透明度 / 字体模糊 ===== */
+/* 全局透明度：作用于页头、卡片、弹窗；测速延迟数字(.latency)不受影响 */
+#app > header, #app > section { opacity: var(--text-alpha, 1); }
+#app .modal { opacity: var(--text-alpha, 1); }
+#app #nodeModal { opacity: 1 !important; }
+#app #nodeModal .modal-card > *:not(#nodeList) { opacity: var(--text-alpha, 1); }
+#app #nodeModal #nodeList button.node .node-name { opacity: var(--text-alpha, 1); }
+#app #nodeModal #nodeList button.node .latency { opacity: 1 !important; }
+/* 按钮透明度 → 开关也一起（滑块整体透明度） */
+#app .switch .slider { opacity: var(--btn-alpha, 1) !important; }
+
+/* 测速延迟数字：悬浮高度 150%（= 悬浮文字强度高度的 1.5 倍） */
+#app .latency {
+  text-shadow: 0 calc(var(--float-text-strength) * 3px) calc(var(--float-text-strength) * 12px) rgba(0,0,0,calc(var(--float-text-strength) * .45)) !important;
+}
+
+/* ===== v5.9.5 续3：沉下去 active 状态 ===== */
+#app .tol-options .tol-opt.active,
+#app .newapp-policy button.active {
+  background: rgba(0,0,0,.08) !important;
+  color: #111 !important;
+  border-color: rgba(0,0,0,.16) !important;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.28), inset 0 -1px 0 rgba(255,255,255,.5) !important;
+  transform: scale(.96) !important;
+}
+
+/* ===== v5.9.5 续4：UI 固定，禁止长按选择/复制文字（输入框除外） ===== */
+#app, #app * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#app input, #app textarea, #app [contenteditable], #app [contenteditable] * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+
+/* 模块动画时长倍率（不涉及系统设置）：默认 1 = 原时长 */
+:root { --anim-scale: 1; }
+
+/* ===== v5.9.5 续5：5 列外观行 + inline 面板 + 动画滑条 + 按钮更饱满 ===== */
+#app .appearance-row { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+#app .inline-panel { margin-top: 8px; padding: 8px 12px; border-radius: 16px; background: rgba(255,255,255,.35); }
+@keyframes ssqPop { from { opacity: .55; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+#app .modal:not(.hidden) .modal-card { animation: ssqPop calc(.22s * var(--anim-window, 1)) ease-out !important; }
+#app .diag-panel:not(.hidden) { transition-duration: calc(.8s * var(--anim-program, 1)) !important; }
+#app .restart-status { transition: opacity calc(.4s * var(--anim-program, 1)) ease, filter calc(.4s * var(--anim-program, 1)) ease !important; }
+/* 这些按钮更饱满：提高底色不透明度 + 内高光 */
+#app button, #app .appearance-btn, #app .catbtn, #app .tol-opt, #app .app-modes button,
+#app .swatch-btn, #app .card-tabs button, #app .ua-item, #app .submanage {
+  background: linear-gradient(160deg, rgba(255,255,255,calc(.42 + var(--btn-alpha,.55) * .5)), rgba(var(--btn-rgb),calc(.28 + var(--btn-alpha,.55) * .55))) !important;
+  box-shadow: 0 calc(var(--float-btn-strength) * 12px) calc(var(--float-btn-strength) * 26px) rgba(20,40,30,calc(var(--float-btn-strength) * .32)), inset 0 1px 0 rgba(255,255,255,.85) !important;
+}
+#app button.primary, #app button.green {
+  background: linear-gradient(160deg, rgba(var(--btn-rgb),calc(.55 + var(--btn-alpha,.55) * .45)), rgba(var(--btn-rgb),calc(.42 + var(--btn-alpha,.55) * .35))) !important;
+}
+
+/* 截图里这 6 个按钮 → 「管理订阅」同款玻璃样式（大小不变，不改字号/内边距） */
+#app #subRestartBtn, #app #refreshNodesBtn, #app #injectTgBtn, #app #appBtn, #app #ruleBtn, #app #openSettingsBtn {
+  background: linear-gradient(160deg, rgba(255,255,255,calc(.42 + var(--btn-alpha,.55) * .5)), rgba(var(--btn-rgb),calc(.28 + var(--btn-alpha,.55) * .55))) !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  color: #111 !important;
+}
+
+/* 关闭动画：与打开一致，受 --anim-window 缩放 */
+@keyframes ssqPopOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.96); } }
+#app .modal.closing .modal-card { animation: ssqPopOut calc(.18s * var(--anim-window, 1)) ease-in forwards !important; }
+
+/* ===== v5.9.5 流畅度优化 ===== */
+/* 弹窗背景模糊降为 6px（原 10px），更省 GPU */
+#app .modal-card { -webkit-backdrop-filter: blur(6px) saturate(1.1) !important; backdrop-filter: blur(6px) saturate(1.1) !important; }
+/* 输入框 / 开关滑块不再做背景模糊 */
+#app .switch .slider, #app input, #app textarea, #app select {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
 html.sys-dark { --bg:#0d1014; --card:#15181d; --card2:#1b2029; --text:#e8f0fb; --muted:#8fa1b8; --line:#2a303a; --accent:#6fcf97; --ok:#6fcf97; --warn:#ffb020; --err:#ff6b6b; }
 html.sys-dark #app, html.sys-dark #app * { color: rgba(232,240,251,var(--text-alpha,1)) !important; }
 html.sys-dark #app input::placeholder, html.sys-dark #app textarea::placeholder { color: rgba(150,165,185,var(--text-alpha,1)) !important; }
@@ -770,195 +873,288 @@ html.sys-dark .check { color: #cfe0f2 !important; }
 html.sys-dark .opacity-row label, html.sys-dark .opacity-row span { color: #cfe0f2 !important; }
 html.sys-dark .diag-panel { background-color: rgba(21,24,29,.55) !important; }
 html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: rgba(255,255,255,.16) !important; color: #e8f0fb !important; }
+
+/* ===== SSQ热安装 v2.5 自定义组件 ===== */
+#subCard .sub-info h2 { margin-bottom: 4px; }
+#subCard .meta { margin-top: 6px; }
+#nodeCard #current { cursor: pointer; }
+.current .current-sub { color: var(--muted); font-size: 12px; margin-top: 5px; }
+.mod-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.mod { border: 1px solid var(--line); border-radius: 14px; background: var(--card2); overflow: hidden; }
+.mod-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; cursor: pointer; user-select: none; }
+.mod-head .mtitle { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mod-head .mtitle b { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+.mod-head .mid { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.mod-head .mtags { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.mod-arrow { display: inline-block; color: var(--muted); font-size: 11px; transition: transform .15s; }
+.mod.open .mod-arrow { transform: rotate(90deg); }
+.mod-body { display: none; padding: 0 10px 10px; border-top: 1px solid var(--line); }
+.mod.open .mod-body { display: block; }
+.mod-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
+.mod-tools button, .snap-actions button { padding: 5px 9px; font-size: 11px; border-radius: 9px; }
+.snap { display: flex; align-items: flex-start; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); }
+.snap:first-child { border-top: 0; }
+.snap .check { padding-top: 2px; }
+.snap-info { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.snap-info b { color: var(--text); }
+.snap-info .sid { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.snap-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; flex: 0 0 auto; max-width: 48%; }
+.tagline { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+.tag { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; border: 1px solid var(--line); color: var(--muted); }
+.tag.crit { color: var(--ok); border-color: rgba(50, 214, 122, .45); }
+.tag.blk { color: var(--warn); border-color: rgba(255, 176, 32, .45); }
+.item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-radius: 11px; border: 1px solid var(--line); background: var(--card2); margin-top: 7px; font-size: 13px; }
+.item .name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.log-pre { white-space: pre-wrap; word-break: break-word; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; max-height: 46vh; overflow: auto; margin: 8px 0 0; }
+.check-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.mod-body .empty { padding: 6px 0; }
+
 </style>
 </head>
 <body>
 <div id="bgLayer"></div>
 <div id="app">
   <header>
-    <h1>SSQ热安装</h1>
-    <div class="header-actions"><span id="daemonPill" class="pill">检查中…</span></div>
+    <h1>SSQ<span class="edition-tag">热安装</span></h1>
+    <div class="header-actions">
+      <span id="statusPill" class="pill hidden"></span>
+    </div>
   </header>
-  <p class="subtitle">安装或更新模块后自动应用 · 作者 声声柒</p>
 
-  <section class="acc card open" id="secStatus" data-card-slot="0">
-    <button class="acc-head" type="button"><span>状态与操作</span><span class="acc-meta" id="statusMeta"></span><span class="chev">›</span></button>
-    <div class="acc-body">
-      <div class="stats">
-        <div class="stat"><div class="label">待生效</div><div id="pendingCount" class="value">-</div></div>
-        <div class="stat"><div class="label">版本</div><div id="verLabel" class="value">-</div></div>
-        <div class="stat"><div class="label">开机状态</div><div id="bootLabel" class="value">-</div></div>
-        <div class="stat"><div class="label">服务检查</div><div id="verifyLabel" class="value">-</div></div>
+  <section class="card" id="subCard">
+    <div class="sub-card-body">
+      <div class="sub-info">
+        <h2>热安装状态</h2>
+        <div id="subMeta" class="meta">读取状态…</div>
       </div>
+      <button id="subRestartBtn" class="green sub-restart-btn" type="button">立即应用</button>
+      <button id="subListBtn" class="submanage" type="button">模块与快照</button>
+    </div>
+  </section>
+
+  <section class="card" id="nodeCard">
+    <div class="section-head">
+      <h2>待生效模块<span id="nodeCount" class="count"></span></h2>
+      <button id="refreshNodesBtn" class="green small" type="button">刷新</button>
+    </div>
+    <div id="current" class="current">读取中…</div>
+  </section>
+
+  <section class="card" id="quickCard">
+    <div class="section-head">
+      <h2>快捷</h2>
+    </div>
+    <div class="quick-grid">
+      <button id="reloadAllBtn" class="primary" type="button">全部重新生效</button>
+      <button id="rescueNowBtn" class="primary" type="button">神仙救砖</button>
+      <button id="logBtn" class="primary" type="button">运行日志</button>
+    </div>
+  </section>
+
+  <div id="restartStatus" class="restart-status hidden">处理中</div>
+
+  <section class="card" id="settingsCard" data-tip="点击打开设置：自动模式、Zygote、外观、导入导出与救砖等。">
+    <div class="section-head" id="settingsEntry">
+      <h2>设置</h2>
+      <button id="openSettingsBtn" class="green small" type="button">打开设置</button>
+    </div>
+  </section>
+
+  <!-- 待生效模块弹窗 -->
+  <div id="nodeModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="nodeModalTitle">
+    <div class="modal-card node-modal-card">
+      <div class="modal-head">
+        <h2 id="nodeModalTitle">待生效模块<span id="nodeModalCount" class="count"></span></h2>
+        <div class="modal-head-actions">
+          <button id="nodeModalClose" class="ghost small" type="button">关闭</button>
+        </div>
+      </div>
+      <div id="nodeEmpty" class="empty">没有待生效的模块</div>
+      <div id="nodeList" class="nodes"></div>
+      <div class="modal-sep"></div>
+      <div class="section-head"><h2>已排除模块</h2></div>
+      <div id="skipEmpty" class="empty">没有排除任何模块</div>
+      <div id="skipList" class="nodes"></div>
+    </div>
+  </div>
+
+  <!-- 颜色选择弹窗（与 SSQ 普通版 5.9.5 一致） -->
+  <div id="colorModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="colorTitle">
+    <div class="modal-card color-modal">
+      <div class="modal-head">
+        <h2 id="colorTitle">背景颜色</h2>
+        <button id="colorSaveBtn" class="green" type="button">保存</button>
+      </div>
+      <div id="cardColorTabs" class="card-tabs hidden">
+        <button data-card="0" type="button">卡片1</button>
+        <button data-card="1" type="button">卡片2</button>
+        <button data-card="2" type="button">卡片3</button>
+        <button data-card="3" type="button">卡片4</button>
+      </div>
+      <div id="btnColorTabs" class="card-tabs hidden">
+        <button data-bst="button" type="button">按钮颜色</button>
+        <button data-bst="switch" type="button">开关颜色</button>
+      </div>
+      <div id="colorPane">
+        <div id="colorSwatches" class="swatches"></div>
+        <div class="row">
+          <button id="chooseImageBtn" class="ghost" type="button">选择图片</button>
+          <button id="clearImageBtn" class="ghost" type="button">清除图片</button>
+        </div>
+        <div id="colorMsg" class="hint"></div>
+        <input id="colorImageInput" type="file" accept="image/*" class="hidden">
+      </div>
+    </div>
+  </div>
+
+  <!-- 透明度弹窗（与 SSQ 普通版 5.9.5 一致） -->
+  <div id="opacityModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="opacityModalTitle">
+    <div class="modal-card opacity-card">
+      <div class="modal-head">
+        <h2 id="opacityModalTitle">透明度</h2>
+        <button id="opacityModalClose" class="ghost small" type="button">关闭</button>
+      </div>
+      <div id="opacityPanel" class="opacity-row">
+        <label>卡片透明度 <input id="cardOpacity" type="range" min="20" max="100" value="84"><span id="cardOpacityVal">84%</span></label>
+        <label>按钮/开关透明度 <input id="btnOpacity" type="range" min="20" max="100" value="55"><span id="btnOpacityVal">55%</span></label>
+        <label>全局透明度 <input id="textOpacity" type="range" min="20" max="100" value="100"><span id="textOpacityVal">100%</span></label>
+        <label>卡片模糊程度 <input id="blurAmount" type="range" min="0" max="40" value="18"><span id="blurAmountVal">18px</span></label>
+        <label>弹窗透明度 <input id="modalOpacity" type="range" min="20" max="100" value="72"><span id="modalOpacityVal">72%</span></label>
+        <label>全局弹窗模糊 <input id="modalBlur" type="range" min="0" max="60" value="34"><span id="modalBlurVal">34px</span></label>
+        <label>弹窗字体透明度 <input id="modalTextOpacity" type="range" min="20" max="100" value="100"><span id="modalTextOpacityVal">100%</span></label>
+        <label>悬浮文字强度 <input id="floatTextStrength" type="range" min="0" max="100" value="30"><span id="floatTextStrengthVal">30%</span></label>
+        <label>悬浮按钮强度 <input id="floatBtnStrength" type="range" min="0" max="100" value="30"><span id="floatBtnStrengthVal">30%</span></label>
+        <label>悬浮卡片强度 <input id="floatCardStrength" type="range" min="0" max="100" value="30"><span id="floatCardStrengthVal">30%</span></label>
+        <label>悬浮弹窗强度 <input id="floatModalStrength" type="range" min="0" max="100" value="30"><span id="floatModalStrengthVal">30%</span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模块与快照管理弹窗 -->
+  <div id="subModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="subModalTitle">
+    <div class="modal-card settings-modal-card">
+      <div class="modal-head">
+        <h2 id="subModalTitle">模块与快照<span id="modCount" class="count"></span></h2>
+        <div class="modal-head-actions">
+          <button id="refreshSnapBtn" class="ghost small" type="button">刷新</button>
+          <button id="subModalClose" class="ghost small" type="button">关闭</button>
+        </div>
+      </div>
+      <div id="storageInfo" class="hint">快照占用读取中…</div>
       <div class="row">
-        <button id="applyBtn" class="primary">立即应用</button>
-        <button id="reloadAllBtn">全部重新生效</button>
-        <label class="check"><input id="reloadZygote" type="checkbox"> 同时重启 Zygote</label>
-        <button id="startBtn">启动守护</button>
-        <button id="stopBtn" class="danger">停止守护</button>
-        <button id="refreshBtn">刷新</button>
+        <button id="compareBtn" class="green" type="button">对比所选快照</button>
+        <button id="clearAllSnapBtn" class="ghost" type="button">清空全部快照</button>
       </div>
-      <div id="lastChange" class="meta"></div>
+      <label class="check-row"><input id="cleanRollback" type="checkbox" checked> 回滚时删除新版新增的文件</label>
+      <pre id="compareResult" class="log-pre hidden"></pre>
+      <div id="modList" class="mod-list"><div class="empty">正在读取模块与快照…</div></div>
+      <div id="exportResult" class="hint"></div>
+      <div id="importResult" class="hint"></div>
+    </div>
+  </div>
+
+  <!-- 设置弹窗 -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card settings-modal-card">
+      <div class="modal-head">
+        <h2 id="settingsModalTitle">设置</h2>
+        <div class="modal-head-actions">
+          <button id="settingsModalClose" class="ghost small" type="button">关闭</button>
+        </div>
+      </div>
       <div class="switch-row">
         <div class="switch-copy">
           <div class="switch-title">自动模式</div>
-          <div class="hint">发现新模块约 2 秒后自动应用</div>
+          <div class="hint">发现待生效模块自动热应用；关闭后仍可手动立即应用</div>
         </div>
-        <label class="switch"><input id="autoToggle" type="checkbox"><span class="slider"></span></label>
+        <label class="switch" aria-label="自动模式">
+          <input id="autoToggle" type="checkbox">
+          <span class="slider"></span>
+        </label>
       </div>
       <div class="switch-row">
         <div class="switch-copy">
           <div class="switch-title">自动重启 Zygote</div>
-          <div class="hint">Zygisk / LSPosed 装完自动重启界面</div>
+          <div class="hint">应用 Zygisk / LSPosed 等注入模块后自动重启 Zygote</div>
         </div>
-        <label class="switch"><input id="zygoteToggle" type="checkbox"><span class="slider"></span></label>
+        <label class="switch" aria-label="自动重启 Zygote">
+          <input id="zygoteToggle" type="checkbox">
+          <span class="slider"></span>
+        </label>
       </div>
-      <div class="meta" style="margin-top:0">含 system/ 等分区文件时会自动检测 meta-overlayfs 并重挂载。</div>
-    </div>
-  </section>
-
-  <section class="acc card" id="secSnap" data-card-slot="1">
-    <button class="acc-head" type="button"><span>快照与回滚</span><span class="acc-meta" id="snapMeta"></span><span class="chev">›</span></button>
-    <div class="acc-body">
-      <div class="row" style="margin:0 0 8px">
-        <button id="compareBtn" class="small">对比所选</button>
-        <button id="refreshSnapBtn" class="small">刷新</button>
-        <button id="clearAllSnapBtn" class="small danger">清空全部快照记录</button>
+      <div class="switch-row">
+        <div class="switch-copy">
+          <div class="switch-title">版本自动更新</div>
+          <div class="hint">每次打开 WebUI 自动检查 GitHub 最新版，发现新版本自动下载并更新本模块</div>
+        </div>
+        <label class="switch" aria-label="版本自动更新">
+          <input id="autoUpdateToggle" type="checkbox">
+          <span class="slider"></span>
+        </label>
       </div>
-      <label class="check" style="margin-bottom:6px"><input id="cleanRollback" type="checkbox" checked> 回滚时删除新版本新增的文件（彻底回到快照）</label>
-      <div id="storageInfo" class="meta" style="margin-top:0">加载中…</div>
-      <pre id="compareResult" class="hidden" style="margin:8px 0"></pre>
-      <div id="modulesBox" style="margin-top:10px"><div class="empty">加载中…</div></div>
-      <div class="meta">每个模块默认保留最近 3 版，加锁快照不会被自动清理；模块卡片默认收起，点击展开。回滚会重跑 sepolicy、system.prop 并重启模块服务。</div>
-    </div>
-  </section>
-
-  <section class="acc card" id="secPending" data-card-slot="2">
-    <button class="acc-head" type="button"><span>待生效模块</span><span class="acc-meta" id="pendingMeta">0 个</span><span class="chev">›</span></button>
-    <div class="acc-body"><div id="pendingList" class="list"><div class="empty">加载中…</div></div></div>
-  </section>
-
-  <section class="acc card" id="secSkip" data-card-slot="2">
-    <button class="acc-head" type="button"><span>跳过列表</span><span class="acc-meta" id="skipMeta">0 个</span><span class="chev">›</span></button>
-    <div class="acc-body"><div id="skipList" class="list"><div class="empty">加载中…</div></div></div>
-  </section>
-
-  <section class="acc card" id="secRescue" data-card-slot="2">
-    <button class="acc-head" type="button"><span>神仙救砖</span><span class="acc-meta" id="rescueMeta"></span><span class="chev">›</span></button>
-    <div class="acc-body">
-      <div id="rescueStatus" class="meta" style="margin-top:0">加载中…</div>
-      <div class="row" style="margin-top:8px">
-        <button id="rescueNowBtn" class="small danger">一键救砖</button>
-        <button id="rescueRestoreBtn" class="small">恢复救砖禁用</button>
-        <button id="rescueResetBtn" class="small">重置失败计数</button>
+      <div class="switch-row">
+        <div class="switch-copy">
+          <div class="switch-title">全部重新生效时重启 Zygote</div>
+          <div class="hint">手动执行「全部重新生效」时同时重启 Zygote 注入类模块</div>
+        </div>
+        <label class="switch" aria-label="全部重新生效时重启 Zygote">
+          <input id="reloadZygote" type="checkbox">
+          <span class="slider"></span>
+        </label>
       </div>
-      <div class="meta">连续 3 次开机未完成会自动禁用所有非白名单模块并通知重启；白名单默认保留 SSQ（tgproxy）和热安装自身。可把其他模块 ID 追加到 <code>/data/adb/hot_install_helper/rescue_whitelist</code>。</div>
-    </div>
-  </section>
-
-  <section class="acc card" id="secExport" data-card-slot="3">
-    <button class="acc-head" type="button"><span>导入与导出</span><span class="acc-meta">下载 / 导入快照</span><span class="chev">›</span></button>
-    <div class="acc-body">
+      <div class="switch-row">
+        <div class="switch-copy">
+          <div class="switch-title">自动跟随系统模式</div>
+          <div class="hint">随系统深色 / 浅色自动切换界面配色，关闭后使用自定义颜色</div>
+        </div>
+        <label class="switch" aria-label="自动跟随系统模式">
+          <input id="followSystemToggle" type="checkbox">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="modal-sep"></div>
+      <div class="appearance-row">
+        <button id="bgColorBtn" class="appearance-btn" type="button"><span id="bgSwatch" class="swatch"></span>背景图片</button>
+        <input id="bgImageInput" type="file" accept="image/*" class="hidden">
+        <button id="cardColorBtn" class="appearance-btn" type="button"><span id="cardSwatch" class="swatch"></span>卡片颜色</button>
+        <button id="btnColorBtn" class="appearance-btn" type="button"><span id="btnSwatch" class="swatch"></span>按钮颜色</button>
+        <button id="opacityToggleBtn" class="appearance-btn" type="button"><span id="opacitySwatch" class="swatch opacity-swatch"></span>透明度</button>
+      </div>
       <div class="row">
-        <button id="exportAllBtn">导出全部快照</button>
-        <input id="importFile" type="file" accept=".zip,.gz,.tgz">
+        <button id="checkUpdateBtn" class="green" type="button">检查更新</button>
+        <button id="startBtn" class="green" type="button">启动守护进程</button>
+        <button id="stopBtn" class="green" type="button">停止守护进程</button>
+        <button id="exportAllBtn" class="green" type="button">导出全部快照</button>
+        <button id="importBtn" class="green" type="button">导入快照</button>
+        <input id="importFile" type="file" class="hidden" accept=".zip,.gz,.tgz,.tar.gz">
       </div>
-      <div id="exportResult" class="meta"></div>
-      <div id="importResult" class="meta"></div>
-      <div class="meta">导出文件会同时放到 /data/adb/hot_install_helper/export/；旧版 busybox 不支持 zip 时自动导出 .tar.gz，导入两者都支持。</div>
-    </div>
-  </section>
-
-  <section class="acc card" id="secErrors" data-card-slot="3">
-    <button class="acc-head" type="button"><span>错误日志</span><span class="acc-meta" id="errMeta">0 条</span><span class="chev">›</span></button>
-    <div class="acc-body">
-      <div class="row" style="margin-bottom:8px">
-        <button id="errRefreshBtn" class="small">刷新</button>
-        <button id="errClearBtn" class="small danger">清空</button>
-      </div>
-      <div id="errorList" class="list"><div class="empty">加载中…</div></div>
-      <pre id="errorLog" class="hidden" style="margin-top:8px"></pre>
-    </div>
-  </section>
-
-  <section class="acc card" id="secLog" data-card-slot="3">
-    <button class="acc-head" type="button"><span>最近日志</span><span class="acc-meta" id="logMeta">查看 / 清空</span><span class="chev">›</span></button>
-    <div class="acc-body">
-      <pre id="log">加载中…</pre>
-      <div class="row" style="margin-top:8px">
-        <button id="logRefreshBtn" class="small">刷新日志</button>
-        <button id="logClearBtn" class="small danger">清空日志</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="card" id="appearanceCard" data-card-slot="3">
-    <div class="section-head"><h2>外观</h2></div>
-    <div class="switch-row" id="followSystemRow">
-      <div class="switch-copy">
-        <div class="switch-title">自动跟随系统模式</div>
-        <div class="hint">随系统深色 / 浅色自动切换界面配色；开启时用内置的浅色/深色配色，下面的自定义颜色在关闭后生效</div>
-      </div>
-      <label class="switch"><input id="followSystemToggle" type="checkbox"><span class="slider"></span></label>
-    </div>
-    <div class="appearance-row">
-      <button id="bgColorBtn" class="appearance-btn" type="button"><span id="bgSwatch" class="swatch"></span>背景图片</button>
-      <input id="bgImageInput" type="file" accept="image/*" class="hidden">
-      <button id="cardColorBtn" class="appearance-btn" type="button"><span id="cardSwatch" class="swatch"></span>卡片颜色</button>
-      <button id="btnColorBtn" class="appearance-btn" type="button"><span id="btnSwatch" class="swatch"></span>按钮颜色</button>
-      <button id="opacityToggleBtn" class="appearance-btn" type="button"><span id="opacitySwatch" class="swatch opacity-swatch"></span>透明度</button>
-    </div>
-    <div class="version-foot">SSQ热安装 v2.4</div>
-  </section>
-</div>
-
-<footer class="footer">
-  <div class="footer-inner">
-    <button id="channelBtn" class="foot-btn" type="button">加入频道</button>
-    <button id="updateBtn" class="foot-btn" type="button">版本更新</button>
-  </div>
-</footer>
-<div id="toast" class="toast"></div>
-
-<div id="colorModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="colorTitle">
-  <div class="modal-card color-modal">
-    <div class="modal-head">
-      <h2 id="colorTitle">背景颜色</h2>
-      <button id="colorSaveBtn" class="green" type="button">保存</button>
-    </div>
-    <div id="cardColorTabs" class="card-tabs hidden">
-      <button data-card="0" type="button">卡片1</button>
-      <button data-card="1" type="button">卡片2</button>
-      <button data-card="2" type="button">卡片3</button>
-      <button data-card="3" type="button">卡片4</button>
-    </div>
-    <div id="colorPane">
-      <div id="colorSwatches" class="swatches"></div>
       <div class="row">
-        <button id="chooseImageBtn" class="ghost" type="button">选择图片</button>
-        <button id="clearImageBtn" class="ghost" type="button">清除图片</button>
+        <button id="rescueRestoreBtn" class="green" type="button">恢复救砖禁用</button>
+        <button id="rescueResetBtn" class="green" type="button">重置救砖计数</button>
+        <button id="logClearBtn" class="green" type="button">清空日志</button>
+        <button id="errClearBtn" class="green" type="button">清空错误日志</button>
       </div>
-      <div id="colorMsg" class="hint"></div>
-      <input id="colorImageInput" type="file" accept="image/*" class="hidden">
+      <div id="updateStatus" class="hint"></div>
+      <div id="actionMsg" class="hint"></div>
+      <div id="versionLabel" class="version-foot">SSQ热安装：v2.5</div>
     </div>
   </div>
-</div>
 
-<div id="opacityModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="opacityModalTitle">
-  <div class="modal-card opacity-card">
-    <div class="modal-head">
-      <h2 id="opacityModalTitle">透明度</h2>
-      <button id="opacityModalClose" class="ghost small" type="button">关闭</button>
-    </div>
-    <div id="opacityPanel" class="opacity-row">
-      <label>卡片透明度 <input id="cardOpacity" type="range" min="20" max="100" value="84"><span id="cardOpacityVal">84%</span></label>
-      <label>按钮透明度 <input id="btnOpacity" type="range" min="20" max="100" value="55"><span id="btnOpacityVal">55%</span></label>
-      <label>字体透明度 <input id="textOpacity" type="range" min="20" max="100" value="100"><span id="textOpacityVal">100%</span></label>
-      <label>模糊程度 <input id="blurAmount" type="range" min="0" max="40" value="18"><span id="blurAmountVal">18px</span></label>
-      <label>弹窗透明度 <input id="modalOpacity" type="range" min="20" max="100" value="72"><span id="modalOpacityVal">72%</span></label>
-      <label>弹窗按钮透明度 <input id="modalBtnOpacity" type="range" min="20" max="100" value="100"><span id="modalBtnOpacityVal">100%</span></label>
-      <label>弹窗模糊 <input id="modalBlur" type="range" min="0" max="60" value="34"><span id="modalBlurVal">34px</span></label>
-      <label>弹窗字体透明度 <input id="modalTextOpacity" type="range" min="20" max="100" value="100"><span id="modalTextOpacityVal">100%</span></label>
+  <!-- 运行日志弹窗 -->
+  <div id="logModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="logModalTitle">
+    <div class="modal-card settings-modal-card">
+      <div class="modal-head">
+        <h2 id="logModalTitle">运行日志</h2>
+        <div class="modal-head-actions">
+          <button id="logRefreshBtn" class="ghost small" type="button">刷新</button>
+          <button id="logModalClose" class="ghost small" type="button">关闭</button>
+        </div>
+      </div>
+      <pre id="log" class="log-pre">读取中…</pre>
+      <div class="modal-sep"></div>
+      <div class="section-head"><h2>错误日志<span id="errMeta" class="count"></span></h2></div>
+      <div id="errorList"><div class="empty">没有错误日志</div></div>
+      <pre id="errorLog" class="log-pre hidden"></pre>
     </div>
   </div>
 </div>
@@ -966,103 +1162,11 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
 <script>
 (function () {
   "use strict";
-  var WEBUI_SH = window.HOTINSTALL_WEBUI_SH || "/data/adb/modules/hot_install_helper/webui.sh";
-  var chain = Promise.resolve();
-  var selected = [];
-  var openModules = {};
-
-  function el(id) { return document.getElementById(id); }
-  function toast(msg) {
-    if (window.ksu && typeof window.ksu.toast === "function") {
-      try { window.ksu.toast(msg); } catch (e) { }
-    }
-    var t = el("toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    window.clearTimeout(toast._t);
-    toast._t = window.setTimeout(function () { t.classList.remove("show"); }, 2400);
-  }
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
-    });
-  }
-  function b64utf8(s) {
-    var bytes = new TextEncoder().encode(String(s));
-    var bin = "";
-    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin);
-  }
-  function bufToB64(buf) {
-    var bytes = new Uint8Array(buf);
-    var bin = "";
-    var step = 0x8000;
-    for (var i = 0; i < bytes.length; i += step) {
-      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
-    }
-    return btoa(bin);
-  }
-  function rootExec(cmd) {
-    var run = function () {
-      return new Promise(function (resolve, reject) {
-        if (!window.ksu || typeof window.ksu.exec !== "function") {
-          reject(new Error("请从 KernelSU 管理器的 WebUI 打开这个页面"));
-          return;
-        }
-        var name = "__hotinstall_cb_" + Date.now() + "_" + Math.floor(Math.random() * 1e9);
-        var done = false;
-        var timer = window.setTimeout(function () {
-          if (done) return;
-          done = true;
-          try { delete window[name]; } catch (e) { }
-          reject(new Error("命令执行超时"));
-        }, 60000);
-        window[name] = function (code, out, err) {
-          if (done) return;
-          done = true;
-          window.clearTimeout(timer);
-          try { delete window[name]; } catch (e) { }
-          resolve({ code: typeof code === "number" ? code : (code || 0), out: out || "", err: err || "" });
-        };
-        try {
-          window.ksu.exec(cmd, name);
-        } catch (e) {
-          done = true;
-          window.clearTimeout(timer);
-          try { delete window[name]; } catch (x) { }
-          reject(e);
-        }
-      });
-    };
-    var p = chain.then(run, run);
-    chain = p.then(function () { }, function () { });
-    return p;
-  }
-  function shell(args) { return rootExec("sh " + WEBUI_SH + " " + args); }
-  function parseKv(text) {
-    var kv = {};
-    (text || "").split("\n").forEach(function (line) {
-      var i = line.indexOf("=");
-      if (i > 0) kv[line.slice(0, i).trim()] = line.slice(i + 1).trim();
-    });
-    return kv;
-  }
-  function fmtTime(epoch) {
-    var n = parseInt(epoch, 10);
-    if (!n) return "";
-    var d = new Date(n * 1000);
-    function p(x) { return (x < 10 ? "0" : "") + x; }
-    return (d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
-  }
-  function fmtKb(kb) {
-    var n = parseInt(kb, 10) || 0;
-    if (n >= 1024) return (n / 1024).toFixed(1) + " MB";
-    return n + " KB";
-  }
-
   var THEME_BG_DEFAULT = "#ffffff", THEME_CARD_DEFAULT = "#ffffff";
-  var themeState = { followSystem: false, bg: THEME_BG_DEFAULT, bgImage: "", btnColor: "#6fcf97", cardOpacity: 0.84, btnOpacity: 0.55, textOpacity: 1, blurAmount: 18, modalOpacity: 0.72, modalBtnOpacity: 1, modalBlur: 34, modalTextOpacity: 1, cards: [{ color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }] };
-  var colorMode = "bg", colorCard = 0, pickerState = null, imageTarget = "";
+  var themeState = { bg: THEME_BG_DEFAULT, bgImage: "", btnColor: "#6fcf97", cardOpacity: 0.84, btnOpacity: 0.55, textOpacity: 1, blurAmount: 18, modalOpacity: 0.72, modalBtnOpacity: 1, modalBlur: 34, modalTextOpacity: 1, floatTextStrength: 0.3, floatBtnStrength: 0.3, floatCardStrength: 0.3, floatModalStrength: 0.3, switchColor: "", cards: [{ color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }] };
+  var followSystemOn = false;
+  try { followSystemOn = localStorage.getItem("ssqFollowSystem") === "1"; } catch (e) { }
+  var colorMode = "bg", colorCard = 0, pickerState = null, imageTarget = "", btnColorTarget = "button";
   function cloneTheme(t) { return JSON.parse(JSON.stringify(t)); }
   function btnTextColor(hex) {
     var parts = hexToRgb(hex).split(",");
@@ -1088,7 +1192,7 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
   }
   function applyThemeState(t) {
     t = t || themeState;
-    var followOn = !!t.followSystem;
+    var followOn = !!followSystemOn;
     var sysDark = false;
     try { sysDark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) { sysDark = false; }
     var followDark = followOn && sysDark;
@@ -1100,6 +1204,8 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     var btxt = btnTextColor(t.btnColor || "#6fcf97");
     document.documentElement.style.setProperty("--btn-color", t.btnColor || "#6fcf97");
     document.documentElement.style.setProperty("--btn-rgb", brgb);
+  var swc = t.switchColor || t.btnColor || "#6fcf97";
+  document.documentElement.style.setProperty("--switch-rgb", hexToRgb(swc));
     document.documentElement.style.setProperty("--btn-text", btxt);
     document.documentElement.style.setProperty("--btn-text-rgb", btxt === "#000000" ? "0,0,0" : "255,255,255");
     var ta = Number(t.textOpacity); if (isNaN(ta) || ta < .2 || ta > 1) ta = 1;
@@ -1116,6 +1222,13 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     document.documentElement.style.setProperty("--modal-btn-opacity", mbo);
     document.documentElement.style.setProperty("--modal-blur", mbl + "px");
     document.documentElement.style.setProperty("--modal-text-alpha", mta);
+    ["floatTextStrength", "floatBtnStrength", "floatCardStrength", "floatModalStrength"].forEach(function (k) {
+      var fv = Number(t[k]); if (isNaN(fv) || fv < 0 || fv > 1) fv = 0.3;
+      var cssName = "--" + k.replace(/[A-Z]/g, function (m) { return "-" + m.toLowerCase(); });
+      document.documentElement.style.setProperty(cssName, String(fv));
+      if (el(k)) el(k).value = Math.round(fv * 100);
+      if (el(k + "Val")) el(k + "Val").textContent = Math.round(fv * 100) + "%";
+    });
     if (el("modalOpacity")) { el("modalOpacity").value = Math.round(mo * 100); el("modalOpacityVal").textContent = Math.round(mo * 100) + "%"; }
     if (el("modalBtnOpacity")) { el("modalBtnOpacity").value = Math.round(mbo * 100); el("modalBtnOpacityVal").textContent = Math.round(mbo * 100) + "%"; }
     if (el("modalBlur")) { el("modalBlur").value = Math.round(mbl); el("modalBlurVal").textContent = Math.round(mbl) + "px"; }
@@ -1134,17 +1247,18 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       layer.style.backgroundImage = (!followOn && t.bgImage) ? 'url("' + t.bgImage + '")' : "none";
       layer.style.backgroundSize = "cover";
       layer.style.backgroundPosition = "center";
-      layer.style.backgroundAttachment = "fixed";
+      layer.style.backgroundAttachment = "scroll";
     }
     document.documentElement.style.setProperty("background", "transparent", "important");
     document.body.style.setProperty("background", "transparent", "important");
-    Array.prototype.forEach.call(document.querySelectorAll("#app .card"), function (c) {
-      var slot = Number(c.getAttribute("data-card-slot") || "0");
-      if (!(slot >= 0 && slot < 4)) slot = 0;
-      var item = t.cards[slot] || { color: THEME_CARD_DEFAULT, image: "" };
+    ["subCard", "nodeCard", "quickCard", "settingsCard"].forEach(function (id, i) {
+      var c = el(id);
+      if (!c) return;
+      var item = t.cards[i] || { color: THEME_CARD_DEFAULT, image: "" };
       var cardCol = followOn ? (followDark ? "#15181d" : "#ffffff") : item.color;
+      var cardImg = (!followOn && item.image) ? item.image : "";
       c.style.backgroundColor = withAlphaColor(cardCol, ca);
-      c.style.backgroundImage = (!followOn && item.image) ? 'url("' + item.image + '")' : "none";
+      c.style.backgroundImage = cardImg ? 'url("' + cardImg + '")' : "none";
       c.style.backgroundSize = "cover";
       c.style.backgroundPosition = "center";
     });
@@ -1158,8 +1272,7 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
   }
   function loadThemeColors() {
     try {
-      themeState.bg = localStorage.getItem("ssqBgColor") || THEME_BG_DEFAULT;
-      themeState.bgImage = "";
+      themeState.bg = THEME_BG_DEFAULT;
       var bgi = localStorage.getItem("ssqBgImage");
       if (bgi) themeState.bgImage = bgi;
       var cc = localStorage.getItem("ssqCardColors");
@@ -1183,14 +1296,17 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       var mbl = localStorage.getItem("ssqModalBlur"); if (mbl !== null) themeState.modalBlur = Number(mbl);
       if (isNaN(themeState.modalBlur) || themeState.modalBlur < 0 || themeState.modalBlur > 60) themeState.modalBlur = 34;
       var mta = localStorage.getItem("ssqModalTextOpacity"); if (mta) themeState.modalTextOpacity = Number(mta) || 1;
-      themeState.followSystem = localStorage.getItem("ssqFollowSystem") === "1";
+      ["floatTextStrength", "floatBtnStrength", "floatCardStrength", "floatModalStrength"].forEach(function (k) {
+        var fv = localStorage.getItem("ssq" + k[0].toUpperCase() + k.slice(1));
+        if (fv !== null) { var fn = Number(fv); if (!isNaN(fn) && fn >= 0 && fn <= 1) themeState[k] = fn; }
+      });
+      var swc0 = localStorage.getItem("ssqSwitchColor"); if (swc0) themeState.switchColor = swc0;
       var ci = localStorage.getItem("ssqCardImages");
       if (ci) {
         var imgs = JSON.parse(ci);
         if (Array.isArray(imgs)) themeState.cards.forEach(function (c, i) { if (imgs[i]) c.image = imgs[i]; });
       }
     } catch (e) { }
-    if (el("followSystemToggle")) el("followSystemToggle").checked = !!themeState.followSystem;
     applyThemeState();
   }
   function persistTheme() {
@@ -1208,11 +1324,15 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       localStorage.setItem("ssqModalBtnOpacity", String(themeState.modalBtnOpacity));
       localStorage.setItem("ssqModalBlur", String(themeState.modalBlur));
       localStorage.setItem("ssqModalTextOpacity", String(themeState.modalTextOpacity));
+      ["floatTextStrength", "floatBtnStrength", "floatCardStrength", "floatModalStrength"].forEach(function (k) {
+        try { localStorage.setItem("ssq" + k[0].toUpperCase() + k.slice(1), String(themeState[k])); } catch (e) { }
+      });
+      try { localStorage.setItem("ssqSwitchColor", themeState.switchColor || ""); } catch (e) { }
     } catch (e) { el("colorMsg").textContent = "图片太大，保存失败，请换小一点的图片"; }
   }
   function pickerCurrentColor() {
     if (colorMode === "bg") return pickerState.bg;
-    if (colorMode === "button") return pickerState.btnColor;
+    if (colorMode === "button") return btnColorTarget === "switch" ? (pickerState.switchColor || pickerState.btnColor) : pickerState.btnColor;
     return pickerState.cards[colorCard].color;
   }
   function renderColorPicker() {
@@ -1232,7 +1352,7 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       b.style.setProperty("background-image", "none", "important");
       b.addEventListener("click", function () {
         if (colorMode === "bg") pickerState.bg = c;
-        else if (colorMode === "button") pickerState.btnColor = c;
+        else if (colorMode === "button") { if (btnColorTarget === "switch") pickerState.switchColor = c; else pickerState.btnColor = c; }
         else pickerState.cards[colorCard].color = c;
         if (colorMode === "bg") pickerState.bgImage = "";
         applyThemeState(pickerState);
@@ -1242,6 +1362,9 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     });
     Array.prototype.forEach.call(el("cardColorTabs").querySelectorAll("button"), function (b) {
       b.classList.toggle("active", colorMode === "card" && Number(b.dataset.card) === colorCard);
+    });
+    Array.prototype.forEach.call(el("btnColorTabs").querySelectorAll("button"), function (b) {
+      b.classList.toggle("active", colorMode === "button" && (b.dataset.bst || "button") === btnColorTarget);
     });
     var imageMode = colorMode !== "button";
     if (el("chooseImageBtn")) el("chooseImageBtn").classList.toggle("hidden", !imageMode);
@@ -1255,6 +1378,8 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     el("colorModal").classList.remove("hidden");
     el("cardColorTabs").classList.toggle("hidden", mode !== "card");
     if (mode === "card") colorCard = 0;
+    el("btnColorTabs").classList.toggle("hidden", mode !== "button");
+    if (mode === "button") btnColorTarget = "button";
     renderColorPicker();
   }
   function closeColorModal() {
@@ -1316,155 +1441,358 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     reader.readAsDataURL(file);
   }
 
-  async function openUrl(url) {
-    try {
-      if (window.ksu_download && typeof window.ksu_download.openExternal === "function") {
-        window.ksu_download.openExternal(url);
-        return;
-      }
-    } catch (e) { }
-    try {
-      var r = await rootExec("am start --user 0 -a android.intent.action.VIEW -d '" + url + "'");
-      var text = ((r.out || "") + "\n" + (r.err || "")).trim();
-      var failed = false;
-      if (r.code && r.code !== 0) failed = true;
-      if (/(Error:|Failed transaction|Permission Denial|unable to resolve|No activities found|Error type|Exception)/i.test(text)) failed = true;
-      if (!failed) return;
-    } catch (e) { }
-    try { window.open(url, "_blank"); } catch (e) { toast("打开链接失败，请手动访问"); }
-  }
-  function openChannel() {
-    (async function () {
-      try {
-        var r = await rootExec("am start --user 0 -a android.intent.action.VIEW -d 'tg://resolve?domain=SSQDL'");
-        var text = ((r.out || "") + "\n" + (r.err || "")).trim();
-        var failed = false;
-        if (r.code && r.code !== 0) failed = true;
-        if (/(Error:|Failed transaction|Permission Denial|unable to resolve|No activities found|Error type|Exception)/i.test(text)) failed = true;
-        if (!failed) return;
-      } catch (e) { }
-      openUrl("https://t.me/SSQDL");
-    })();
-  }
-  function openUpdate() { openUrl("https://qiqi66013-spec.github.io/ClickFloat/"); }
+  // ===== 热安装 WebUI 逻辑（基于 SSQ 普通版 5.9.5 主题） =====
+  var WEBUI_SH = window.HOTINSTALL_WEBUI_SH || "/data/adb/modules/hot_install_helper/webui.sh";
+  var chain = Promise.resolve();
+  var selected = [];
+  var openModules = {};
+  var statusKv = {};
+  var pendingCache = [];
+  var skipCache = [];
+  var storageKb = 0;
+  var reloadZygoteOn = false;
+  var autoUpdateTriggered = false;
+  var updateBusy = false;
+  try { reloadZygoteOn = localStorage.getItem("ssqReloadZygote") === "1"; } catch (e) { }
+  var reloadZygoteChecked = false;
+  var statusTimer = null, statusHide = null;
 
-  function setBusy(v) {
-    ["applyBtn", "reloadAllBtn", "startBtn", "stopBtn", "refreshBtn", "logRefreshBtn", "logClearBtn", "autoToggle", "zygoteToggle", "rescueNowBtn", "rescueRestoreBtn", "rescueResetBtn", "reloadZygote",
-     "compareBtn", "refreshSnapBtn", "clearAllSnapBtn", "exportAllBtn", "errRefreshBtn", "errClearBtn", "cleanRollback"].forEach(function (id) {
-      var b = el(id); if (b) b.disabled = v;
+  function el(id) { return document.getElementById(id); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function showStatus(text, ok, autoFade) {
+    var n = el("restartStatus");
+    if (!n) return;
+    window.clearTimeout(statusTimer);
+    window.clearTimeout(statusHide);
+    n.textContent = text || "";
+    n.classList.remove("fade");
+    n.classList.toggle("success", !!ok);
+    n.classList.toggle("loading", !ok);
+    n.classList.remove("hidden");
+    if (autoFade) {
+      statusTimer = window.setTimeout(function () {
+        n.classList.add("fade");
+        statusHide = window.setTimeout(function () { n.classList.add("hidden"); }, 3000);
+      }, 3000);
+    }
+  }
+
+  function toast(msg) {
+    if (window.ksu && typeof window.ksu.toast === "function") {
+      try { window.ksu.toast(msg); } catch (e) { }
+    }
+    showStatus(msg, true, true);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
     });
   }
 
-  function bindSkipButtons(box) {
-    Array.prototype.forEach.call(box.querySelectorAll("button[data-skip]"), function (b) {
-      b.addEventListener("click", async function () {
-        var id = b.getAttribute("data-id");
-        var act = b.getAttribute("data-skip") === "add" ? "add-skip" : "del-skip";
+  function b64utf8(s) {
+    var bytes = new TextEncoder().encode(String(s));
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function bufToB64(buf) {
+    var bytes = new Uint8Array(buf);
+    var bin = "";
+    var step = 0x8000;
+    for (var i = 0; i < bytes.length; i += step) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
+
+  function rootExec(cmd) {
+    var run = function () {
+      return new Promise(function (resolve, reject) {
+        if (!window.ksu || typeof window.ksu.exec !== "function") {
+          reject(new Error("请从 KernelSU 管理器的 WebUI 打开这个页面"));
+          return;
+        }
+        var name = "__hotinstall_cb_" + Date.now() + "_" + Math.floor(Math.random() * 1e9);
+        var done = false;
+        var timer = window.setTimeout(function () {
+          if (done) return;
+          done = true;
+          try { delete window[name]; } catch (e) { }
+          reject(new Error("命令执行超时"));
+        }, 120000);
+        window[name] = function (code, out, err) {
+          if (done) return;
+          done = true;
+          window.clearTimeout(timer);
+          try { delete window[name]; } catch (e) { }
+          resolve({ code: typeof code === "number" ? code : (code || 0), out: out || "", err: err || "" });
+        };
         try {
-          await shell(act + " '" + id.replace(/'/g, "") + "'");
-          await refresh();
-          toast(act === "add-skip" ? "已排除 " + id : "已恢复 " + id);
+          window.ksu.exec(cmd, name);
         } catch (e) {
-          toast("操作失败：" + (e && e.message ? e.message : e));
+          done = true;
+          window.clearTimeout(timer);
+          try { delete window[name]; } catch (x) { }
+          reject(e);
         }
       });
+    };
+    var p = chain.then(run, run);
+    chain = p.then(function () { }, function () { });
+    return p;
+  }
+
+  function shell(args) { return rootExec("sh " + WEBUI_SH + " " + args); }
+
+  function parseKv(text) {
+    var kv = {};
+    (text || "").split("\n").forEach(function (line) {
+      var i = line.indexOf("=");
+      if (i > 0) kv[line.slice(0, i).trim()] = line.slice(i + 1).trim();
     });
+    return kv;
   }
+
+  function fmtTime(epoch) {
+    var n = parseInt(epoch, 10);
+    if (!n) return "";
+    var d = new Date(n * 1000);
+    function p(x) { return (x < 10 ? "0" : "") + x; }
+    return (d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  function fmtKb(kb) {
+    var n = parseInt(kb, 10) || 0;
+    if (n >= 1024) return (n / 1024).toFixed(1) + " MB";
+    return n + " KB";
+  }
+
+  function fmtBytes(v) {
+    var n = Number(v) || 0;
+    try { return n.toLocaleString(); } catch (e) { return String(n); }
+  }
+
+  function setActionMsg(html) {
+    var n = el("actionMsg");
+    if (n) n.innerHTML = html || "";
+  }
+
+  function updateStatusText(txt) {
+    txt = String(txt || "").trim();
+    if (!txt || txt === "idle") return "";
+    if (txt === "checking") return "正在检查更新…";
+    if (txt.indexOf("downloading ") === 0) return "正在下载 v" + txt.slice(12) + " …";
+    var parts = txt.split(" ");
+    var kind = parts[0], val = parts.slice(1).join(" ");
+    if (kind === "latest") return "已是最新版本 v" + val;
+    if (kind === "available") return "发现新版本 v" + val + "，可点击「检查更新」";
+    if (kind === "ok") return "已更新到 v" + val + "（重新打开 WebUI 生效）";
+    if (kind === "error") return "更新失败：" + val;
+    return txt;
+  }
+
+  async function refreshUpdateStatus() {
+    try {
+      var r = await shell("update-status");
+      var txt = (r.out || "").trim();
+      if (el("updateStatus")) el("updateStatus").textContent = updateStatusText(txt);
+    } catch (e) { }
+  }
+
+  async function runUpdateCheck(mode) {
+    if (updateBusy) return;
+    updateBusy = true;
+    var manual = mode !== "auto";
+    showStatus(manual ? "正在检查更新…" : "正在检查更新（自动更新）…", false, false);
+    try {
+      var r = await shell(manual ? "check-update" : "auto-update");
+      if ((r.out || "").trim() !== "ok") throw new Error((r.out || "").trim() || "请求失败");
+      var idleCount = 0;
+      for (var i = 0; i < 90; i++) {
+        await sleep(1000);
+        var st = await shell("update-status");
+        var txt = (st.out || "").trim();
+        if (!txt || txt === "idle") {
+          idleCount++;
+          if (idleCount >= 5) break;
+          continue;
+        }
+        idleCount = 0;
+        if (el("updateStatus")) el("updateStatus").textContent = updateStatusText(txt);
+        if (txt === "checking") {
+          showStatus("正在检查更新…", false, false);
+          continue;
+        }
+        if (txt.indexOf("downloading ") === 0) {
+          showStatus("正在下载 v" + txt.slice(12) + " …", false, false);
+          continue;
+        }
+        var parts = txt.split(" ");
+        var kind = parts[0], val = parts.slice(1).join(" ");
+        if (kind === "latest") {
+          setActionMsg("当前已是最新版本 v" + escapeHtml(val));
+          toast("已是最新版本 v" + val);
+        } else if (kind === "available") {
+          setActionMsg("发现新版本 v" + escapeHtml(val));
+          toast("发现新版本 v" + val);
+        } else if (kind === "ok") {
+          setActionMsg("已更新到 v" + escapeHtml(val) + "，守护进程已重启；重新打开 WebUI 后加载新界面");
+          toast("已更新到 v" + val);
+          await refresh();
+        } else if (kind === "error") {
+          setActionMsg("更新失败：" + escapeHtml(val));
+          toast("更新失败：" + val);
+        }
+        updateBusy = false;
+        return;
+      }
+      setActionMsg("检查更新超时或更新任务未启动");
+      toast("检查更新超时");
+    } catch (e) {
+      setActionMsg("更新失败：" + escapeHtml(e && e.message ? e.message : e));
+      toast("更新失败");
+    }
+    updateBusy = false;
+  }
+
+  function bootText(b) {
+    return b === "waiting" ? "等待开机完成" : b === "failed" ? "上次开机已兜底" : "正常";
+  }
+
+  function rescueText(r) {
+    return r === "waiting" ? "等待开机完整验证" : r === "failed" ? "上次开机失败" : r === "rescued" ? "已触发救砖" : r === "restored" ? "已恢复救砖禁用" : r === "reset" ? "已重置" : "正常";
+  }
+
+  function renderCurrent() {
+    var active = pendingCache.filter(function (x) { return !x.skipped; }).map(function (x) { return x.id; });
+    var main = active.length ? ("待生效：" + active.join("、")) : "没有待生效的模块";
+    var kv = statusKv;
+    var sub = "开机：" + bootText(kv.boot || "ok") + " · 服务检查 " + (kv.verify || "0") + " 个 · 救砖：" + rescueText(kv.rescue_result || "ok") + "（连续失败 " + (kv.rescue_fail || "0") + " 次）";
+    el("current").innerHTML = "<div>" + escapeHtml(main) + "</div><div class=\"current-sub\">" + escapeHtml(sub) + "</div>";
+  }
+
   function renderPending(text) {
-    var box = el("pendingList");
-    var rows = (text || "").split("\n").filter(function (l) { return l.trim(); });
-    el("pendingMeta").textContent = rows.length + " 个";
-    if (!rows.length) { box.innerHTML = '<div class="empty">没有待生效的模块</div>'; return; }
-    box.innerHTML = rows.map(function (line) {
-      var parts = line.split("|");
-      var id = parts[0], skipped = parts[1] === "1";
-      return '<div class="item"><span class="name">' + escapeHtml(id) +
-        (skipped ? '<span class="tag">已排除</span>' : '') +
-        '</span><button class="small" data-skip="' + (skipped ? "del" : "add") + '" data-id="' + escapeHtml(id) + '">' + (skipped ? "恢复" : "排除") + '</button></div>';
-    }).join("");
-    bindSkipButtons(box);
+    var lines = (text || "").split("\n").filter(function (l) { return l.trim(); });
+    pendingCache = lines.map(function (line) {
+      var p = line.split("|");
+      return { id: p[0], skipped: p[1] === "1" };
+    });
+    var items = pendingCache;
+    el("nodeCount").textContent = "（" + items.length + "）";
+    el("nodeModalCount").textContent = "（" + items.length + "）";
+    if (!items.length) {
+      el("nodeList").innerHTML = "";
+      el("nodeEmpty").classList.remove("hidden");
+    } else {
+      el("nodeEmpty").classList.add("hidden");
+      el("nodeList").innerHTML = items.map(function (it) {
+        return '<div class="item"><span class="name">' + escapeHtml(it.id) + (it.skipped ? ' <span class="tag blk">已排除</span>' : '') +
+          '</span><button class="small" data-skip="' + (it.skipped ? "del" : "add") + '" data-id="' + escapeHtml(it.id) + '">' + (it.skipped ? "恢复" : "排除") + '</button></div>';
+      }).join("");
+    }
+    renderCurrent();
   }
+
   function renderSkip(text) {
-    var box = el("skipList");
-    var rows = (text || "").split("\n").filter(function (l) { return l.trim(); });
-    el("skipMeta").textContent = rows.length + " 个";
-    if (!rows.length) { box.innerHTML = '<div class="empty">没有已排除的模块</div>'; return; }
-    box.innerHTML = rows.map(function (id) {
-      return '<div class="item"><span class="name">' + escapeHtml(id) +
-        '</span><button class="small" data-skip="del" data-id="' + escapeHtml(id) + '">恢复</button></div>';
-    }).join("");
-    bindSkipButtons(box);
+    skipCache = (text || "").split("\n").filter(function (l) { return l.trim(); });
+    if (!skipCache.length) {
+      el("skipList").innerHTML = "";
+      el("skipEmpty").classList.remove("hidden");
+    } else {
+      el("skipEmpty").classList.add("hidden");
+      el("skipList").innerHTML = skipCache.map(function (id) {
+        return '<div class="item"><span class="name">' + escapeHtml(id) + '</span><button class="small" data-skip="del" data-id="' + escapeHtml(id) + '">恢复</button></div>';
+      }).join("");
+    }
+  }
+
+  function renderStorage(text) {
+    var kv = parseKv(text);
+    var lines = (text || "").split("\n");
+    var totalLine = lines.filter(function (x) { return x.indexOf("total|") === 0; })[0] || "";
+    storageKb = parseInt(totalLine.split("|")[1], 10) || 0;
+    var limitLine = (text || "").split("\n").filter(function (x) { return x.indexOf("limits|") === 0; })[0] || "";
+    var lp = limitLine.split("|");
+    el("storageInfo").textContent = "快照总占用：" + fmtKb(storageKb) + " · 每模块保留 " + (lp[1] || "3") + " 版 · 上限 " + (lp[2] || "200") + " MB";
   }
 
   function renderOverview(text) {
-    var modules = [];
-    var cur = null;
+    var mods = [], map = {};
     (text || "").split("\n").forEach(function (line) {
-      if (!line.trim()) return;
       var p = line.split("|");
-      if (p[0] === "module") {
-        cur = { id: p[1], name: p[2], version: p[3], count: p[4], size: p[5], critical: p[6] === "1", blacklisted: p[7] === "1", snaps: [] };
-        modules.push(cur);
-      } else if (p[0] === "snap" && cur) {
-        cur.snaps.push({ id: p[1], snap: p[2], version: p[3], created: p[4], size: p[5], locked: p[6] === "1", tag: p[7] || "", checksum: p[8] || "" });
+      if (p[0] === "module" && p.length >= 8) {
+        var m = { id: p[1], name: p[2], version: p[3], count: p[4], size: p[5], crit: p[6] === "1", blk: p[7] === "1", snaps: [] };
+        mods.push(m);
+        map[m.id] = m;
+      } else if (p[0] === "snap" && p.length >= 9 && map[p[1]]) {
+        map[p[1]].snaps.push({ id: p[1], snap: p[2], version: p[3], created: p[4], size: p[5], locked: p[6] === "1", tag: p[7], checksum: p[8] });
       }
     });
-    var box = el("modulesBox");
-    el("snapMeta").textContent = modules.length + " 个模块";
-    if (!modules.length) { box.innerHTML = '<div class="empty">没有可管理的模块</div>'; return; }
-    box.innerHTML = modules.map(function (m) {
-      var tags = "";
-      if (m.critical) tags += '<span class="tag crit">关键模块</span>';
-      if (m.blacklisted) tags += '<span class="tag blk">不自动快照</span>';
+    el("modCount").textContent = "（" + mods.length + "）";
+    if (!mods.length) {
+      el("modList").innerHTML = '<div class="empty">没有可管理的模块</div>';
+      return;
+    }
+    el("modList").innerHTML = mods.map(function (m) {
       var isOpen = !!openModules[m.id];
+      var tags = "";
+      if (m.crit) tags += '<span class="tag crit">关键</span>';
+      if (m.blk) tags += '<span class="tag blk">不自动快照</span>';
       var snaps = m.snaps.length ? m.snaps.map(function (s) {
-        var isSel = selected.some(function (x) { return x.id === s.id && x.snap === s.snap; });
+        var sel = selected.some(function (x) { return x.id === s.id && x.snap === s.snap; });
         return '<div class="snap">' +
-          '<label class="check"><input type="checkbox" data-cmp="1" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '"' + (isSel ? ' checked' : '') + '></label>' +
+          '<label class="check"><input type="checkbox" data-cmp="1" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '"' + (sel ? ' checked' : '') + '></label>' +
           '<div class="snap-info"><b>v' + escapeHtml(s.version || "?") + '</b> <span class="sid">' + escapeHtml(s.snap) + '</span>' +
-          '<div>' + fmtTime(s.created) + ' · ' + fmtKb(s.size) + ' · ' + (s.locked ? '已加锁' : '未加锁') +
-          (s.tag ? '<span class="tagline">' + escapeHtml(s.tag) + '</span>' : '') + '</div></div>' +
+            (s.locked ? ' <span class="tagline">已锁定</span>' : '') +
+            (s.tag ? ' <span class="tagline">' + escapeHtml(s.tag) + '</span>' : '') +
+            '<br>' + escapeHtml(fmtTime(s.created)) + (s.size ? ' · ' + escapeHtml(fmtKb(s.size)) : '') +
+          '</div>' +
           '<div class="snap-actions">' +
-          '<button class="small" data-act="rollback" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '" data-ver="' + escapeHtml(s.version || "") + '">回滚</button>' +
-          '<button class="small" data-act="lock" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '" data-val="' + (s.locked ? "0" : "1") + '">' + (s.locked ? "解锁" : "加锁") + '</button>' +
-          '<button class="small" data-act="tag" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '" data-tag="' + escapeHtml(s.tag) + '">标签</button>' +
-          '<button class="small" data-act="export" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '">导出</button>' +
-          '<button class="small danger" data-act="del" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '">删除</button>' +
+            '<button class="small" data-act="rollback" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '" data-ver="' + escapeHtml(s.version || "") + '">回滚</button>' +
+            '<button class="small" data-act="lock" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '" data-val="' + (s.locked ? "0" : "1") + '">' + (s.locked ? "解锁" : "加锁") + '</button>' +
+            '<button class="small" data-act="tag" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '" data-tag="' + escapeHtml(s.tag || "") + '">标签</button>' +
+            '<button class="small" data-act="export" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '">导出</button>' +
+            '<button class="small danger" data-act="del" data-id="' + escapeHtml(s.id) + '" data-snap="' + escapeHtml(s.snap) + '">删除</button>' +
           '</div></div>';
       }).join("") : '<div class="empty">还没有快照</div>';
-      return '<div class="mod' + (isOpen ? ' open' : '') + '" data-mod="' + escapeHtml(m.id) + '">' +
-        '<button class="mod-head" type="button" data-mod-toggle="' + escapeHtml(m.id) + '">' +
-        '<div class="mtitle"><b>' + escapeHtml(m.name || m.id) + '</b><span class="mid">' + escapeHtml(m.id) + ' v' + escapeHtml(m.version || "?") + '</span>' + tags +
-        '<span class="mmeta">快照 ' + (m.count || 0) + ' 个 · ' + fmtKb(m.size) + '</span></div><span class="chev">›</span></button>' +
+      return '<div class="mod' + (isOpen ? " open" : "") + '" data-mod="' + escapeHtml(m.id) + '">' +
+        '<div class="mod-head" data-mod-toggle="' + escapeHtml(m.id) + '">' +
+          '<div class="mtitle"><b>' + escapeHtml(m.name || m.id) + '</b><span class="mid">' + escapeHtml(m.id) + ' · v' + escapeHtml(m.version || "?") + ' · ' + escapeHtml(m.count || "0") + ' 个快照 · ' + escapeHtml(fmtKb(m.size || 0)) + '</span></div>' +
+          '<div class="mtags">' + tags + '<span class="mod-arrow">▶</span></div>' +
+        '</div>' +
         '<div class="mod-body">' +
-        '<div class="mod-tools"><button class="small primary" data-act="snap" data-id="' + escapeHtml(m.id) + '">手动快照</button>' +
-        '<button class="small" data-act="export-mod" data-id="' + escapeHtml(m.id) + '">导出本模块</button>' +
-        '<button class="small danger" data-act="uninstall" data-id="' + escapeHtml(m.id) + '">热卸载</button>' +
-        '<button class="small danger" data-act="clear-mod" data-id="' + escapeHtml(m.id) + '">清理未锁</button></div>' +
-        snaps + '</div></div>';
+          '<div class="mod-tools">' +
+            '<button class="small primary" data-act="snap" data-id="' + escapeHtml(m.id) + '">手动快照</button>' +
+            '<button class="small" data-act="export-mod" data-id="' + escapeHtml(m.id) + '">导出本模块</button>' +
+            '<button class="small danger" data-act="clear-mod" data-id="' + escapeHtml(m.id) + '">清理未锁</button>' +
+            '<button class="small danger" data-act="uninstall" data-id="' + escapeHtml(m.id) + '">热卸载</button>' +
+          '</div>' + snaps +
+        '</div></div>';
     }).join("");
+    bindOverviewEvents();
+  }
 
-    Array.prototype.forEach.call(box.querySelectorAll("button[data-mod-toggle]"), function (b) {
-      b.addEventListener("click", function () {
-        var id = b.getAttribute("data-mod-toggle");
-        var card = b.closest(".mod");
-        if (!card) return;
-        var open = !card.classList.contains("open");
-        card.classList.toggle("open", open);
-        if (open) openModules[id] = true; else delete openModules[id];
+  function bindOverviewEvents() {
+    var box = el("modList");
+    Array.prototype.forEach.call(box.querySelectorAll(".mod-head"), function (h) {
+      h.addEventListener("click", function () {
+        var id = h.getAttribute("data-mod-toggle");
+        var card = h.parentElement;
+        openModules[id] = !openModules[id];
+        card.classList.toggle("open", !!openModules[id]);
       });
     });
     Array.prototype.forEach.call(box.querySelectorAll("button[data-act]"), function (b) {
-      b.addEventListener("click", function () { onSnapAction(b); });
+      b.addEventListener("click", function (ev) { ev.stopPropagation(); onSnapAction(b); });
     });
     Array.prototype.forEach.call(box.querySelectorAll("input[data-cmp]"), function (cb) {
       cb.addEventListener("change", function () {
         var id = cb.getAttribute("data-id"), snap = cb.getAttribute("data-snap");
-        if (cb.checked) {
-          selected.push({ id: id, snap: snap });
-        } else {
-          selected = selected.filter(function (x) { return !(x.id === id && x.snap === snap); });
-        }
+        if (cb.checked) selected.push({ id: id, snap: snap });
+        else selected = selected.filter(function (x) { return !(x.id === id && x.snap === snap); });
       });
     });
   }
@@ -1472,44 +1800,36 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
   async function onSnapAction(b) {
     var act = b.getAttribute("data-act");
     var id = b.getAttribute("data-id");
-    var snap = b.getAttribute("data-snap");
+    var snap = b.getAttribute("data-snap") || "";
     try {
       if (act === "snap") {
-        var tag = window.prompt("快照标签（可选，例如：更新前）", "");
-        if (tag === null) return;
-        var res = await shell("snapshot-create '" + id + "' " + (tag ? "'" + b64utf8(tag) + "'" : "''"));
-        var kv = parseKv(res.out);
-        if (kv.error) { toast("创建失败：" + kv.error); return; }
-        toast("已创建快照 " + (kv.snapshot || ""));
+        var r = await shell("snapshot-create '" + id + "'");
+        if (r.out.indexOf("snapshot=") === 0) toast("已创建快照：" + r.out.split("=")[1]);
+        else toast("创建快照失败");
         await refresh();
-      } else if (act === "lock") {
-        var val = b.getAttribute("data-val");
-        var r = await shell("snapshot-lock '" + id + "' '" + snap + "' " + val);
-        if (r.out.indexOf("error") >= 0) { toast("操作失败"); return; }
-        toast(val === "1" ? "已加锁，不会自动清理" : "已解锁");
+      } else if (act === "export-mod") {
+        await doExport("export '" + id + "'");
+      } else if (act === "clear-mod") {
+        if (!window.confirm("清理模块 " + id + " 的所有未锁定快照？")) return;
+        var rc = await shell("clear-snapshots '" + id + "'");
+        var ckv = parseKv(rc.out);
+        toast("已清理 " + (ckv.deleted || 0) + " 个快照，释放 " + fmtKb(ckv.freed_kb));
         await refresh();
-      } else if (act === "tag") {
-        var old = b.getAttribute("data-tag") || "";
-        var nt = window.prompt("快照标签（留空清除）", old);
-        if (nt === null) return;
-        var rr = await shell("snapshot-tag '" + id + "' '" + snap + "' " + (nt ? "'" + b64utf8(nt) + "'" : "''"));
-        if (rr.out.indexOf("error") >= 0) { toast("标签保存失败"); return; }
-        toast("标签已保存");
-        await refresh();
-      } else if (act === "del") {
-        if (!window.confirm("确定删除快照 " + snap + " 吗？删除后不可恢复。")) return;
-        var rd = await shell("snapshot-delete '" + id + "' '" + snap + "'");
-        if (rd.out.indexOf("error=locked") >= 0) { toast("已加锁的快照不能删除，请先解锁"); return; }
-        if (rd.out.indexOf("error") >= 0) { toast("删除失败"); return; }
-        toast("已删除快照");
-        await refresh();
+      } else if (act === "uninstall") {
+        if (!window.confirm("确定热卸载模块 " + id + " 吗？\n会执行卸载脚本并立即删除模块目录，不需要重启手机。")) return;
+        var ru = await shell("uninstall '" + id + "' confirm");
+        var ukv = parseKv(ru.out);
+        if (ukv.rc === "0") { toast("模块 " + id + " 已热卸载"); await refresh(); }
+        else if (ukv.error === "self") toast("热安装自身不能从 WebUI 热卸载，请用 KernelSU 管理器");
+        else if (ukv.error === "metamodule") toast("元模块需要重启后卸载");
+        else toast("热卸载失败，请查看日志");
       } else if (act === "rollback") {
         var ver = b.getAttribute("data-ver") || "?";
         var conflicts = "";
         try {
           var ccr = await shell("conflict-check '" + id + "' '" + snap + "'");
-          var ckv = parseKv(ccr.out);
-          var cnum = parseInt(ckv.conflict || "0", 10) || 0;
+          var cckv = parseKv(ccr.out);
+          var cnum = parseInt(cckv.conflict || "0", 10) || 0;
           if (cnum > 0) {
             var clines = (ccr.out || "").split("\n").filter(function (x) {
               return x.indexOf("prop|") === 0 || x.indexOf("sysfile|") === 0;
@@ -1529,25 +1849,30 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
         var rb = await shell("rollback '" + id + "' '" + snap + "' confirm " + clean);
         var rkv = parseKv(rb.out);
         if (rkv.rc === "0") { toast("已回滚到 " + snap); await refresh(); }
-        else if (rkv.rc === "2") { toast("关键模块回滚需要确认"); }
-        else { toast("回滚失败，请查看日志"); }
+        else if (rkv.rc === "2") toast("关键模块回滚需要确认");
+        else toast("回滚失败，请查看日志");
+      } else if (act === "lock") {
+        var val = b.getAttribute("data-val");
+        var rl = await shell("snapshot-lock '" + id + "' '" + snap + "' " + val);
+        if (rl.out.indexOf("error") >= 0) toast("操作失败");
+        else toast(val === "1" ? "已加锁" : "已解锁");
+        await refresh();
+      } else if (act === "tag") {
+        var old = b.getAttribute("data-tag") || "";
+        var nt = window.prompt("快照标签（留空清除）", old);
+        if (nt === null) return;
+        var rr = await shell("snapshot-tag '" + id + "' '" + snap + "' " + (nt ? "'" + b64utf8(nt) + "'" : "''"));
+        if (rr.out.indexOf("error") >= 0) { toast("标签保存失败"); return; }
+        toast("标签已保存");
+        await refresh();
       } else if (act === "export") {
         await doExport("export-snap '" + id + "' '" + snap + "'");
-      } else if (act === "export-mod") {
-        await doExport("export '" + id + "'");
-      } else if (act === "uninstall") {
-        if (!window.confirm("确定热卸载模块 " + id + " 吗？\n会执行卸载脚本并立即删除模块目录，不需要重启手机。")) return;
-        var ru = await shell("uninstall '" + id + "' confirm");
-        var ukv = parseKv(ru.out);
-        if (ukv.rc === "0") { toast("模块 " + id + " 已热卸载"); await refresh(); }
-        else if (ukv.error === "self") { toast("热安装自身不能从 WebUI 热卸载，请用 KernelSU 管理器"); }
-        else if (ukv.error === "metamodule") { toast("元模块需要重启后卸载"); }
-        else { toast("热卸载失败，请查看日志"); }
-      } else if (act === "clear-mod") {
-        if (!window.confirm("清理模块 " + id + " 的所有未加锁快照？")) return;
-        var rc = await shell("clear-snapshots '" + id + "'");
-        var ckv2 = parseKv(rc.out);
-        toast("已清理 " + (ckv2.deleted || 0) + " 个快照，释放 " + fmtKb(ckv2.freed_kb));
+      } else if (act === "del") {
+        if (!window.confirm("确定删除快照 " + snap + " 吗？删除后不可恢复。")) return;
+        var rd = await shell("snapshot-delete '" + id + "' '" + snap + "'");
+        if (rd.out.indexOf("error=locked") >= 0) { toast("已加锁的快照不能删除，请先解锁"); return; }
+        if (rd.out.indexOf("error") >= 0) { toast("删除失败"); return; }
+        toast("已删除快照");
         await refresh();
       }
     } catch (e) {
@@ -1558,14 +1883,23 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
   async function doExport(cmd) {
     var r = await shell(cmd);
     var kv = parseKv(r.out);
-    if (kv.error || !kv.url) { el("exportResult").textContent = "导出失败：" + (kv.error || r.out || ""); toast("导出失败"); return; }
-    el("exportResult").innerHTML = '已导出：<a class="dl" href="' + escapeHtml(kv.url) + '" download="' + escapeHtml(kv.name || "") + '">' + escapeHtml(kv.name || kv.url) + '</a> · ' + fmtKb(kv.size_kb) + '<br>本机路径：' + escapeHtml(kv.file || "");
+    if (kv.error || !kv.url) {
+      var msg = "导出失败：" + (kv.error || r.out || "");
+      el("exportResult").textContent = msg;
+      setActionMsg(escapeHtml(msg));
+      toast("导出失败");
+      return;
+    }
+    var link = '<a class="dl" href="' + escapeHtml(kv.url) + '" download="' + escapeHtml(kv.name || "") + '">' + escapeHtml(kv.name || kv.url) + '</a>';
+    el("exportResult").innerHTML = "已导出：" + link + " · " + fmtKb(kv.size_kb) + "<br>本机路径：" + escapeHtml(kv.file || "");
+    setActionMsg("已导出：" + link + " · 本机路径：" + escapeHtml(kv.file || ""));
     toast("导出完成，点击链接下载");
   }
 
   async function importSelectedFile(file) {
     if (!file) return;
     el("importResult").textContent = "正在导入 " + file.name + " …";
+    setActionMsg("正在导入 " + escapeHtml(file.name) + " …");
     try {
       var rb = await shell("import-begin");
       if (rb.out.indexOf("ok") < 0) throw new Error("初始化失败");
@@ -1580,11 +1914,15 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       var fin = await shell("import-finish");
       var kv = parseKv(fin.out);
       if (kv.error) throw new Error(kv.error);
-      el("importResult").textContent = "导入完成：新增 " + (kv.imported || 0) + " 个快照，跳过 " + (kv.skipped || 0) + " 个";
+      var okmsg = "导入完成：新增 " + (kv.imported || 0) + " 个快照，跳过 " + (kv.skipped || 0) + " 个";
+      el("importResult").textContent = okmsg;
+      setActionMsg(okmsg);
       toast("快照导入完成");
       await refresh();
     } catch (e) {
-      el("importResult").textContent = "导入失败：" + (e && e.message ? e.message : e);
+      var emsg = "导入失败：" + (e && e.message ? e.message : e);
+      el("importResult").textContent = emsg;
+      setActionMsg(escapeHtml(emsg));
       toast("导入失败");
     } finally {
       el("importFile").value = "";
@@ -1594,8 +1932,12 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
   function renderErrors(text) {
     var box = el("errorList");
     var rows = (text || "").split("\n").filter(function (l) { return l.trim(); });
-    el("errMeta").textContent = rows.length + " 条";
-    if (!rows.length) { box.innerHTML = '<div class="empty">没有错误日志</div>'; return; }
+    el("errMeta").textContent = "（" + rows.length + " 条）";
+    if (!rows.length) {
+      box.innerHTML = '<div class="empty">没有错误日志</div>';
+      el("errorLog").classList.add("hidden");
+      return;
+    }
     box.innerHTML = rows.map(function (line) {
       var p = line.split("|");
       var name = p[1] || "";
@@ -1615,179 +1957,121 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     });
   }
 
-  async function refresh() {
+  async function loadLog() {
     try {
-      var st = await shell("status");
-      var kv = parseKv(st.out);
-      var running = kv.daemon === "1";
-      var pill = el("daemonPill");
-      pill.textContent = running ? "守护进程运行中" : "守护进程已停止";
-      pill.className = "pill " + (running ? "ok" : "bad");
-      el("pendingCount").textContent = kv.pending || "0";
-      el("verLabel").textContent = "v" + (kv.version || "-");
-      el("autoToggle").checked = kv.auto !== "0";
-      el("zygoteToggle").checked = kv.zygote === "1";
-      el("verifyLabel").textContent = kv.verify || "0";
-      el("statusMeta").textContent = kv.last_changed ? ("最近变更：" + kv.last_changed) : "";
-      var rres = kv.rescue_result || "ok";
-      var rresText = rres === "waiting" ? "等待开机完成" : rres === "failed" ? "上次开机失败" : rres === "rescued" ? "已触发救砖" : rres === "restored" ? "已恢复救砖禁用" : rres === "reset" ? "已重置" : "正常";
-      el("rescueStatus").textContent = "连续开机失败：" + (kv.rescue_fail || "0") + " 次 · 最近结果：" + rresText;
-      el("rescueMeta").textContent = (kv.rescue_fail && kv.rescue_fail !== "0") ? ("失败 " + kv.rescue_fail + " 次") : "";
-      var boot = kv.boot || "ok";
-      var bootEl = el("bootLabel");
-      if (boot === "waiting") { bootEl.textContent = "等待完成"; bootEl.className = "value warn"; }
-      else if (boot === "failed") { bootEl.textContent = "已兜底"; bootEl.className = "value bad"; }
-      else { bootEl.textContent = "正常"; bootEl.className = "value ok"; }
-      el("lastChange").textContent = "";
-
-      var p = await shell("pending");
-      renderPending(p.out);
-      var s = await shell("skip-list");
-      renderSkip(s.out);
       var l = await shell("log");
       var pre = el("log");
       pre.textContent = (l.out || "").trim() || "暂无日志";
       pre.scrollTop = pre.scrollHeight;
       var er = await shell("errors");
       renderErrors(er.out);
+    } catch (e) {
+      toast("读取日志失败：" + (e && e.message ? e.message : e));
+    }
+  }
 
+  async function refresh() {
+    try {
+      var st = await shell("status");
+      var kv = parseKv(st.out);
+      statusKv = kv;
+      var running = kv.daemon === "1";
+      var pill = el("statusPill");
+      pill.textContent = running ? "运行中" : "已停止";
+      pill.className = "pill " + (running ? "online" : "offline");
+      el("autoToggle").checked = kv.auto !== "0";
+      el("zygoteToggle").checked = kv.zygote === "1";
+      el("autoUpdateToggle").checked = kv.autoupdate === "1";
+      el("versionLabel").textContent = "SSQ热安装：v" + (kv.version || "2.5");
+
+      var p = await shell("pending");
+      renderPending(p.out);
+      var s = await shell("skip-list");
+      renderSkip(s.out);
       var ov = await shell("snapshot-overview");
       renderOverview(ov.out);
-      var storage = await shell("storage");
-      var skv = parseKv(storage.out);
-      var limitLine = (storage.out || "").split("\n").filter(function (x) { return x.indexOf("limits|") === 0; })[0] || "";
-      var lp = limitLine.split("|");
-      el("storageInfo").textContent = "快照总占用：" + fmtKb(skv.total || 0) + " · 每模块保留 " + (lp[1] || "3") + " 版 · 上限 " + (lp[2] || "200") + " MB";
+      var sto = await shell("storage");
+      renderStorage(sto.out);
+
+      var meta = (running ? "守护进程运行中" : "守护进程已停止") +
+        " · 待生效 " + (kv.pending || "0") + " 个" +
+        " · 服务检查 " + (kv.verify || "0") + " 个" +
+        " · 快照 " + fmtKb(storageKb);
+      if (kv.last_changed) meta += " · 最近变更 " + kv.last_changed;
+      el("subMeta").textContent = meta;
+
+      if (!el("logModal").classList.contains("hidden")) await loadLog();
+      if (!updateBusy) await refreshUpdateStatus();
+      if (kv.autoupdate === "1") {
+        if (!autoUpdateTriggered) {
+          autoUpdateTriggered = true;
+          window.setTimeout(function () { runUpdateCheck("auto"); }, 600);
+        }
+      } else {
+        autoUpdateTriggered = false;
+      }
     } catch (e) {
       toast("刷新失败：" + (e && e.message ? e.message : e));
     }
   }
 
-  async function doAction(fn, msg) {
-    setBusy(true);
+  async function doApply() {
+    showStatus("正在应用待生效模块…", false, false);
     try {
-      await fn();
+      var r = await shell("apply");
+      var kv = parseKv(r.out);
+      if (kv.rc === "0") toast("已执行应用，请查看日志");
+      else toast("应用失败：请查看日志");
       await refresh();
-      toast(msg);
     } catch (e) {
-      toast("操作失败：" + (e && e.message ? e.message : e));
-    } finally {
-      setBusy(false);
+      toast("应用失败：" + (e && e.message ? e.message : e));
     }
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll(".acc-head"), function (h) {
-    h.addEventListener("click", function () {
-      h.parentElement.classList.toggle("open");
-    });
-  });
-
-  el("applyBtn").addEventListener("click", function () {
-    doAction(function () { return shell("apply"); }, "已执行应用，请查看日志");
-  });
-  el("reloadAllBtn").addEventListener("click", async function () {
-    if (!window.confirm("让所有已启用模块重新生效？\n会重新加载配置、重跑模块脚本，不会重启整机。")) return;
-    var zyg = el("reloadZygote").checked;
+  async function doReloadAll() {
+    var zyg = !!el("reloadZygote").checked;
     if (zyg && !window.confirm("同时重启 Zygote 会关闭并重启所有应用界面，确定继续？")) return;
-    setBusy(true);
+    showStatus("正在全部重新生效…", false, false);
     try {
       var r = await shell("reload-all" + (zyg ? " zygote" : ""));
       if ((r.out || "").indexOf("busy") >= 0) { toast("已有重新生效任务在运行"); return; }
-      for (var i = 0; i < 240; i++) {
+      for (var i = 0; i < 300; i++) {
         var st = await shell("reload-status");
         var kv = parseKv(st.out);
-        if (kv.state === "done" || kv.state === "idle" || !kv.state) {
+        if (kv.state === "error") { toast(kv.message || "重新生效失败"); return; }
+        if (kv.state === "done") {
           await refresh();
-          toast("已全部重新生效" + (zyg ? "，已请求重启 Zygote" : ""));
+          toast(kv.message || "已全部重新生效");
           return;
         }
-        el("statusMeta").textContent = "重新生效 " + (kv.done || 0) + "/" + (kv.total || 0) + (kv.current ? " · " + kv.current : "");
-        await new Promise(function (res) { setTimeout(res, 800); });
+        showStatus("重新生效 " + (kv.done || 0) + "/" + (kv.total || 0) + (kv.current ? " · " + kv.current : ""), false, false);
+        await sleep(1000);
       }
-      await refresh();
-      toast("重新生效仍在后台进行，稍后刷新查看");
+      toast("重新生效超时，请查看日志");
     } catch (e) {
       toast("重新生效失败：" + (e && e.message ? e.message : e));
-    } finally {
-      setBusy(false);
     }
-  });
-  el("rescueNowBtn").addEventListener("click", async function () {
-    if (!window.confirm("一键救砖会禁用所有非白名单模块（保留 SSQ 和热安装自身），一般用于开不了机时。确定继续？")) return;
-    setBusy(true);
-    try {
-      await shell("rescue-now");
-      await refresh();
-      toast("已执行神仙救砖，请重启手机");
-    } catch (e) { toast("救砖失败：" + (e && e.message ? e.message : e)); }
-    finally { setBusy(false); }
-  });
-  el("rescueRestoreBtn").addEventListener("click", async function () {
-    if (!window.confirm("恢复上一次救砖时被禁用的模块？")) return;
-    setBusy(true);
-    try {
-      await shell("rescue-restore");
-      await refresh();
-      toast("已恢复救砖时禁用的模块");
-    } catch (e) { toast("恢复失败：" + (e && e.message ? e.message : e)); }
-    finally { setBusy(false); }
-  });
-  el("rescueResetBtn").addEventListener("click", async function () {
-    if (!window.confirm("把连续开机失败次数清零？")) return;
-    setBusy(true);
-    try {
-      await shell("rescue-reset");
-      await refresh();
-      toast("开机失败计数已清零");
-    } catch (e) { toast("重置失败：" + (e && e.message ? e.message : e)); }
-    finally { setBusy(false); }
-  });
-  el("startBtn").addEventListener("click", function () {
-    doAction(function () { return shell("start"); }, "守护进程已启动");
-  });
-  el("stopBtn").addEventListener("click", function () {
-    doAction(function () { return shell("stop"); }, "守护进程已停止");
-  });
-  el("refreshBtn").addEventListener("click", function () {
-    doAction(function () { return Promise.resolve(); }, "已刷新");
-  });
-  el("logRefreshBtn").addEventListener("click", function () {
-    doAction(function () { return Promise.resolve(); }, "日志已刷新");
-  });
-  el("logClearBtn").addEventListener("click", function () {
-    doAction(function () { return shell("clear-log"); }, "日志已清空");
-  });
-  el("refreshSnapBtn").addEventListener("click", function () {
-    selected = [];
-    el("compareResult").classList.add("hidden");
-    doAction(function () { return Promise.resolve(); }, "快照已刷新");
-  });
-  el("clearAllSnapBtn").addEventListener("click", async function () {
-    if (!window.confirm("确定清空全部快照记录吗？包括已加锁的快照，清空后无法恢复。")) return;
-    if (!window.confirm("再次确认：所有历史快照都会被删除，模块本身不受影响。继续？")) return;
-    try {
-      var r = await shell("clear-all-snapshots");
-      var kv = parseKv(r.out);
-      selected = [];
-      await refresh();
-      toast("已清空快照记录（" + (kv.deleted || 0) + " 个）");
-    } catch (e) { toast("清空失败"); }
-  });
-  el("compareBtn").addEventListener("click", async function () {
+  }
+
+  async function compareSelected() {
     if (selected.length !== 2) { toast("请勾选同一模块的两个快照"); return; }
     if (selected[0].id !== selected[1].id) { toast("请选择同一个模块的两个快照"); return; }
     try {
       var r = await shell("compare '" + selected[0].id + "' '" + selected[0].snap + "' '" + selected[1].snap + "'");
       var kv = parseKv(r.out);
-      var lines = (r.out || "").split("\n").filter(function (x) { return x && x.indexOf("=") < 0; });
       var out = [];
       if (kv.version_a || kv.version_b) out.push("版本：" + (kv.version_a || "?") + " → " + (kv.version_b || "?"));
       if (kv.size_a || kv.size_b) out.push("大小：" + fmtKb(kv.size_a) + " → " + fmtKb(kv.size_b) + "（" + ((parseInt(kv.size_b, 10) || 0) - (parseInt(kv.size_a, 10) || 0)) + " KB）");
-      lines.forEach(function (ln) {
-        var f = ln.split("\t");
-        if (f[0] === "added") out.push("＋ 新增 " + f[1] + " (" + (parseInt(f[2], 10) || 0) + " 字节)");
-        else if (f[0] === "deleted") out.push("－ 删除 " + f[1]);
-        else if (f[0] === "changed") out.push("≈ 大小变化 " + f[1] + "：" + f[2] + " → " + f[3] + " 字节");
+      (r.out || "").split("\n").forEach(function (line) {
+        if (!line || /^(version_a|version_b|size_a|size_b)=/.test(line)) return;
+        var f = line.split("\t");
+        if (f[0] === "added") out.push("＋ 新增 " + f[1] + "（" + fmtBytes(f[2]) + " 字节）");
+        else if (f[0] === "deleted") out.push("－ 删除 " + f[1] + "（" + fmtBytes(f[2]) + " 字节）");
+        else if (f[0] === "changed") {
+          var a = Number(f[2]) || 0, bn = Number(f[3]) || 0;
+          if (a === bn) out.push("≈ 内容变化 " + f[1] + "（大小不变：" + fmtBytes(a) + " 字节）");
+          else out.push("≈ 大小变化 " + f[1] + "：" + fmtBytes(a) + " → " + fmtBytes(bn) + " 字节");
+        }
       });
       if (!out.length) out.push("两个快照内容没有差异");
       var pre = el("compareResult");
@@ -1795,36 +2079,37 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       pre.classList.remove("hidden");
       if (kv.error) toast("对比失败：" + kv.error);
     } catch (e) { toast("对比失败"); }
-  });
-  el("exportAllBtn").addEventListener("click", function () {
-    doAction(function () { return doExport("export all"); }, "导出完成");
-  });
-  el("importFile").addEventListener("change", function (ev) {
-    var f = ev.target.files && ev.target.files[0];
-    importSelectedFile(f);
-  });
-  el("errRefreshBtn").addEventListener("click", function () {
-    doAction(function () { return Promise.resolve(); }, "错误日志已刷新");
-  });
-  el("errClearBtn").addEventListener("click", function () {
-    if (!window.confirm("清空所有错误日志？")) return;
-    doAction(function () { return shell("error-clear"); }, "错误日志已清空");
-  });
-  el("autoToggle").addEventListener("change", function () {
-    var v = this.checked ? "1" : "0";
-    var msg = this.checked ? "已开启自动模式" : "已关闭自动模式";
-    doAction(function () { return shell("set-auto " + v); }, msg);
-  });
-  el("zygoteToggle").addEventListener("change", function () {
-    var v = this.checked ? "1" : "0";
-    var msg = this.checked ? "已开启自动重启 Zygote" : "已关闭自动重启 Zygote";
-    doAction(function () { return shell("set-zygote " + v); }, msg);
-  });
+  }
+
+  async function onSkipClick(ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest("button[data-skip]") : null;
+    if (!b) return;
+    var op = b.getAttribute("data-skip");
+    var id = b.getAttribute("data-id");
+    try {
+      var r = await shell((op === "del" ? "del-skip '" : "add-skip '") + id + "'");
+      if ((r.out || "").trim() !== "ok") { toast("操作失败"); return; }
+      await refresh();
+    } catch (e) { toast("操作失败：" + (e && e.message ? e.message : e)); }
+  }
+
+  function openModal(id) { var n = el(id); if (n) n.classList.remove("hidden"); }
+  function closeModal(id) { var n = el(id); if (n) n.classList.add("hidden"); }
+
+  function bindThemeEvents() {
+    loadThemeColors();
     if (el("bgColorBtn")) el("bgColorBtn").addEventListener("click", function () { el("bgImageInput").click(); });
     if (el("bgImageInput")) el("bgImageInput").addEventListener("change", function () { readBgImageFile(this.files && this.files[0]); this.value = ""; });
     if (el("cardColorBtn")) el("cardColorBtn").addEventListener("click", function () { openColorModal("card"); });
     if (el("btnColorBtn")) el("btnColorBtn").addEventListener("click", function () { openColorModal("button"); });
     if (el("colorSaveBtn")) el("colorSaveBtn").addEventListener("click", saveColorPicker);
+    if (el("opacityToggleBtn")) el("opacityToggleBtn").addEventListener("click", function () { openModal("opacityModal"); });
+    Array.prototype.forEach.call(el("btnColorTabs").querySelectorAll("button"), function (b) {
+      b.addEventListener("click", function () {
+        btnColorTarget = b.dataset.bst === "switch" ? "switch" : "button";
+        renderColorPicker();
+      });
+    });
     function onCardOpacity() {
       themeState.cardOpacity = Number(el("cardOpacity").value) / 100;
       el("cardOpacityVal").textContent = Math.round(themeState.cardOpacity * 100) + "%";
@@ -1837,21 +2122,21 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       applyThemeState();
       try { localStorage.setItem("ssqBtnOpacity", String(themeState.btnOpacity)); } catch (e) { }
     }
-    if (el("cardOpacity")) el("cardOpacity").addEventListener("input", onCardOpacity);
-    if (el("btnOpacity")) el("btnOpacity").addEventListener("input", onBtnOpacity);
     function onTextOpacity() {
       themeState.textOpacity = Number(el("textOpacity").value) / 100;
       el("textOpacityVal").textContent = Math.round(themeState.textOpacity * 100) + "%";
       applyThemeState();
       try { localStorage.setItem("ssqTextOpacity", String(themeState.textOpacity)); } catch (e) { }
     }
-    if (el("textOpacity")) el("textOpacity").addEventListener("input", onTextOpacity);
     function onBlurAmount() {
       themeState.blurAmount = Number(el("blurAmount").value);
       el("blurAmountVal").textContent = Math.round(themeState.blurAmount) + "px";
       applyThemeState();
       try { localStorage.setItem("ssqBlurAmount", String(themeState.blurAmount)); } catch (e) { }
     }
+    if (el("cardOpacity")) el("cardOpacity").addEventListener("input", onCardOpacity);
+    if (el("btnOpacity")) el("btnOpacity").addEventListener("input", onBtnOpacity);
+    if (el("textOpacity")) el("textOpacity").addEventListener("input", onTextOpacity);
     if (el("blurAmount")) el("blurAmount").addEventListener("input", onBlurAmount);
     function bindModalOpacity(id, labelId, field, isPx) {
       var n = el(id); if (!n) return;
@@ -1866,11 +2151,17 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     bindModalOpacity("modalBtnOpacity", "modalBtnOpacityVal", "modalBtnOpacity", false);
     bindModalOpacity("modalBlur", "modalBlurVal", "modalBlur", true);
     bindModalOpacity("modalTextOpacity", "modalTextOpacityVal", "modalTextOpacity", false);
-    if (el("opacityToggleBtn")) el("opacityToggleBtn").addEventListener("click", function () {
-      if (el("opacityModal")) el("opacityModal").classList.remove("hidden");
+    ["floatTextStrength", "floatBtnStrength", "floatCardStrength", "floatModalStrength"].forEach(function (k) {
+      var sn = el(k); if (!sn) return;
+      sn.addEventListener("input", function () {
+        themeState[k] = Number(sn.value) / 100;
+        if (el(k + "Val")) el(k + "Val").textContent = Math.round(themeState[k] * 100) + "%";
+        applyThemeState();
+        try { localStorage.setItem("ssq" + k[0].toUpperCase() + k.slice(1), String(themeState[k])); } catch (e) { }
+      });
     });
-    if (el("opacityModalClose")) el("opacityModalClose").addEventListener("click", function () { el("opacityModal").classList.add("hidden"); });
-    if (el("opacityModal")) el("opacityModal").addEventListener("click", function (e) { if (e.target === el("opacityModal")) el("opacityModal").classList.add("hidden"); });
+    if (el("opacityModalClose")) el("opacityModalClose").addEventListener("click", function () { closeModal("opacityModal"); });
+    if (el("opacityModal")) el("opacityModal").addEventListener("click", function (e) { if (e.target === el("opacityModal")) closeModal("opacityModal"); });
     if (el("colorModal")) el("colorModal").addEventListener("click", function (e) { if (e.target === el("colorModal")) closeColorModal(); });
     if (el("chooseImageBtn")) el("chooseImageBtn").addEventListener("click", function () { imageTarget = colorMode; el("colorImageInput").click(); });
     if (el("clearImageBtn")) el("clearImageBtn").addEventListener("click", function () { if (colorMode === "bg") pickerState.bgImage = ""; else pickerState.cards[colorCard].image = ""; applyThemeState(pickerState); renderColorPicker(); });
@@ -1878,27 +2169,202 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     if (el("cardColorTabs")) Array.prototype.forEach.call(el("cardColorTabs").querySelectorAll("button"), function (b) {
       b.addEventListener("click", function () { colorCard = Number(b.dataset.card); renderColorPicker(); });
     });
-  if (el("followSystemToggle")) {
-    el("followSystemToggle").addEventListener("change", function () {
-      themeState.followSystem = this.checked;
-      try { localStorage.setItem("ssqFollowSystem", this.checked ? "1" : "0"); } catch (e) { }
-      applyThemeState();
-      toast(this.checked ? "已开启自动跟随系统模式" : "已关闭自动跟随系统模式");
-    });
   }
-  try {
-    var sysDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
-    if (sysDarkQuery) {
-      var onSysModeChange = function () { if (themeState.followSystem) applyThemeState(); };
-      if (typeof sysDarkQuery.addEventListener === "function") sysDarkQuery.addEventListener("change", onSysModeChange);
-      else if (typeof sysDarkQuery.addListener === "function") sysDarkQuery.addListener(onSysModeChange);
-    }
-  } catch (e) { }
-  el("channelBtn").addEventListener("click", openChannel);
-  el("updateBtn").addEventListener("click", openUpdate);
 
-  loadThemeColors();
-  refresh();
+  function init() {
+    bindThemeEvents();
+    if (el("followSystemToggle")) {
+      el("followSystemToggle").checked = !!followSystemOn;
+      el("followSystemToggle").addEventListener("change", function () {
+        followSystemOn = this.checked;
+        try { localStorage.setItem("ssqFollowSystem", this.checked ? "1" : "0"); } catch (e) { }
+        applyThemeState();
+        toast(this.checked ? "已开启自动跟随系统模式" : "已关闭自动跟随系统模式");
+      });
+    }
+    try {
+      var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+      if (mq) {
+        var onSys = function () { if (followSystemOn) applyThemeState(); };
+        if (typeof mq.addEventListener === "function") mq.addEventListener("change", onSys);
+        else if (typeof mq.addListener === "function") mq.addListener(onSys);
+      }
+    } catch (e) { }
+
+    if (el("reloadZygote")) {
+      el("reloadZygote").checked = reloadZygoteOn;
+      el("reloadZygote").addEventListener("change", function () {
+        reloadZygoteOn = this.checked;
+        try { localStorage.setItem("ssqReloadZygote", this.checked ? "1" : "0"); } catch (e) { }
+        setActionMsg(this.checked ? "已开启：全部重新生效时同时重启 Zygote" : "已关闭：全部重新生效不重启 Zygote");
+      });
+    }
+
+    el("subRestartBtn").addEventListener("click", doApply);
+    el("subListBtn").addEventListener("click", function () { openModal("subModal"); refresh(); });
+    el("refreshNodesBtn").addEventListener("click", function () { refresh(); toast("已刷新"); });
+    el("current").addEventListener("click", function () { openModal("nodeModal"); });
+    if (el("nodeCard")) {
+      var nh = el("nodeCard").querySelector(".section-head");
+      if (nh) nh.addEventListener("click", function (e) { if (e.target && e.target.closest("button")) return; openModal("nodeModal"); });
+    }
+    el("nodeModalClose").addEventListener("click", function () { closeModal("nodeModal"); });
+    el("nodeModal").addEventListener("click", function (e) { if (e.target === el("nodeModal")) closeModal("nodeModal"); });
+    el("nodeList").addEventListener("click", onSkipClick);
+    el("skipList").addEventListener("click", onSkipClick);
+
+    el("reloadAllBtn").addEventListener("click", function () {
+      if (!window.confirm("让所有已启用模块重新生效？\n会重新加载配置、重跑模块脚本，不会重启整机。")) return;
+      doReloadAll();
+    });
+    el("rescueNowBtn").addEventListener("click", async function () {
+      if (!window.confirm("确定立即触发神仙救砖？\n将禁用除白名单外的全部模块并记录本次禁用，重启后生效。")) return;
+      try {
+        var r = await shell("rescue-now");
+        toast((r.out || "").indexOf("ok") >= 0 ? "已触发救砖：请重启手机" : "救砖执行失败");
+        await refresh();
+      } catch (e) { toast("救砖执行失败：" + (e && e.message ? e.message : e)); }
+    });
+    el("logBtn").addEventListener("click", function () { openModal("logModal"); loadLog(); });
+    el("logRefreshBtn").addEventListener("click", function () { loadLog(); toast("日志已刷新"); });
+    el("logModalClose").addEventListener("click", function () { closeModal("logModal"); });
+    el("logModal").addEventListener("click", function (e) { if (e.target === el("logModal")) closeModal("logModal"); });
+
+    function openSettings() { openModal("settingsModal"); }
+    el("openSettingsBtn").addEventListener("click", openSettings);
+    el("settingsEntry").addEventListener("click", function (e) { if (e.target && e.target.closest("button")) return; openSettings(); });
+    el("settingsModalClose").addEventListener("click", function () { closeModal("settingsModal"); });
+    el("settingsModal").addEventListener("click", function (e) { if (e.target === el("settingsModal")) closeModal("settingsModal"); });
+
+    el("autoToggle").addEventListener("change", async function () {
+      var on = this.checked;
+      try {
+        var r = await shell("set-auto " + (on ? "1" : "0"));
+        if ((r.out || "").trim() !== "ok") throw new Error((r.out || "").trim() || "保存失败");
+        toast(on ? "已开启自动模式" : "已关闭自动模式");
+        await refresh();
+      } catch (e) {
+        this.checked = !on;
+        setActionMsg("保存失败：" + escapeHtml(e && e.message ? e.message : e));
+        toast("保存失败");
+      }
+    });
+    el("zygoteToggle").addEventListener("change", async function () {
+      var on = this.checked;
+      try {
+        var r = await shell("set-zygote " + (on ? "1" : "0"));
+        if ((r.out || "").trim() !== "ok") throw new Error((r.out || "").trim() || "保存失败");
+        toast(on ? "已开启自动重启 Zygote" : "已关闭自动重启 Zygote");
+        await refresh();
+      } catch (e) {
+        this.checked = !on;
+        setActionMsg("保存失败：" + escapeHtml(e && e.message ? e.message : e));
+        toast("保存失败");
+      }
+    });
+
+    el("autoUpdateToggle").addEventListener("change", async function () {
+      var on = this.checked;
+      try {
+        var r = await shell("set-auto-update " + (on ? "1" : "0"));
+        if ((r.out || "").trim() !== "ok") throw new Error((r.out || "").trim() || "保存失败");
+        setActionMsg(on ? "已开启版本自动更新" : "已关闭版本自动更新");
+        toast(on ? "已开启版本自动更新" : "已关闭版本自动更新");
+        if (on) {
+          autoUpdateTriggered = true;
+          window.setTimeout(function () { runUpdateCheck("auto"); }, 500);
+        } else {
+          autoUpdateTriggered = false;
+        }
+        await refresh();
+      } catch (e) {
+        this.checked = !on;
+        setActionMsg("保存失败：" + escapeHtml(e && e.message ? e.message : e));
+        toast("保存失败");
+      }
+    });
+    el("checkUpdateBtn").addEventListener("click", function () { runUpdateCheck("check"); });
+
+    el("startBtn").addEventListener("click", async function () {
+      try {
+        var r = await shell("start");
+        toast("守护进程已启动");
+        setActionMsg("守护进程已启动");
+        await refresh();
+      } catch (e) { toast("启动失败：" + (e && e.message ? e.message : e)); }
+    });
+    el("stopBtn").addEventListener("click", async function () {
+      if (!window.confirm("确定停止热安装守护进程吗？\n停止后新装模块不会自动生效，可在设置中重新启动，或重启手机恢复。")) return;
+      try {
+        await shell("stop");
+        toast("守护进程已停止");
+        setActionMsg("守护进程已停止");
+        await refresh();
+      } catch (e) { toast("停止失败：" + (e && e.message ? e.message : e)); }
+    });
+    el("exportAllBtn").addEventListener("click", async function () { await doExport("export all"); });
+    el("importBtn").addEventListener("click", function () { el("importFile").click(); });
+    el("importFile").addEventListener("change", function (ev) {
+      var f = ev.target.files && ev.target.files[0];
+      importSelectedFile(f);
+    });
+    el("rescueRestoreBtn").addEventListener("click", async function () {
+      if (!window.confirm("恢复被神仙救砖禁用的模块？\n只会恢复由救砖记录过的模块。")) return;
+      try {
+        await shell("rescue-restore");
+        toast("已恢复救砖禁用的模块");
+        await refresh();
+      } catch (e) { toast("恢复失败：" + (e && e.message ? e.message : e)); }
+    });
+    el("rescueResetBtn").addEventListener("click", async function () {
+      if (!window.confirm("重置连续开机失败计数？")) return;
+      try {
+        await shell("rescue-reset");
+        toast("救砖计数已重置");
+        await refresh();
+      } catch (e) { toast("重置失败：" + (e && e.message ? e.message : e)); }
+    });
+    el("logClearBtn").addEventListener("click", async function () {
+      if (!window.confirm("清空主日志？")) return;
+      try {
+        await shell("clear-log");
+        toast("主日志已清空");
+        if (!el("logModal").classList.contains("hidden")) await loadLog();
+      } catch (e) { toast("清空失败"); }
+    });
+    el("errClearBtn").addEventListener("click", async function () {
+      if (!window.confirm("清空所有错误日志？")) return;
+      try {
+        await shell("error-clear");
+        toast("错误日志已清空");
+        if (!el("logModal").classList.contains("hidden")) await loadLog();
+        else await refresh();
+      } catch (e) { toast("清空失败"); }
+    });
+
+    el("subModalClose").addEventListener("click", function () { closeModal("subModal"); });
+    el("subModal").addEventListener("click", function (e) { if (e.target === el("subModal")) closeModal("subModal"); });
+    el("refreshSnapBtn").addEventListener("click", function () { refresh(); toast("快照已刷新"); });
+    el("compareBtn").addEventListener("click", compareSelected);
+    el("clearAllSnapBtn").addEventListener("click", async function () {
+      if (!window.confirm("确定清空全部快照记录吗？包括已加锁的快照，清空后无法恢复。")) return;
+      if (!window.confirm("再次确认：所有历史快照都会被删除，模块本身不受影响。继续？")) return;
+      try {
+        var r = await shell("clear-all-snapshots");
+        var kv = parseKv(r.out);
+        selected = [];
+        var pre = el("compareResult");
+        pre.classList.add("hidden");
+        await refresh();
+        toast("已清空快照记录（" + (kv.deleted || 0) + " 个）");
+      } catch (e) { toast("清空失败"); }
+    });
+
+    refresh();
+  }
+
+  init();
+
 })();
 </script>
 </body>

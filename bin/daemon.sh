@@ -15,15 +15,21 @@ if [ -n "$_self_ns" ] && [ -n "$_init_ns" ] && [ "$_self_ns" != "$_init_ns" ] &&
     fi
 fi
 
-# 防止重复启动
+# 防止重复启动（确认 PID 对应的是本模块 daemon.sh）
 if [ -f "$PID_FILE" ]; then
     _old=$(cat "$PID_FILE" 2>/dev/null)
     if [ -n "$_old" ] && [ "$_old" != "$$" ] && kill -0 "$_old" 2>/dev/null; then
-        exit 0
+        _ocmd=$(tr '\0' ' ' < "/proc/$_old/cmdline" 2>/dev/null)
+        case "$_ocmd" in
+            *hot_install_helper/bin/daemon.sh*) exit 0 ;;
+        esac
     fi
 fi
 echo $$ > "$PID_FILE"
-trap 'rm -f "$PID_FILE"; exit 0' TERM INT
+_daemon_cleanup() {
+    [ "$(cat "$PID_FILE" 2>/dev/null)" = "$$" ] && rm -f "$PID_FILE" 2>/dev/null
+}
+trap '_daemon_cleanup; exit 0' TERM INT
 
 # 已确认在 init 挂载命名空间才跳过 hot_apply 的 nsenter；否则让 hot_apply 自己切过去
 if [ -n "$_self_ns" ] && [ "$_self_ns" = "$_init_ns" ]; then
@@ -39,6 +45,9 @@ selfcheck
 rescue_repair_metamodule
 cleanup_trash
 boot_init
+# 清理上次异常退出遗留的锁
+lock_active >/dev/null 2>&1 || true
+reload_lock_active >/dev/null 2>&1 || true
 refresh_status
 
 _last_clean=$(date +%s)
@@ -159,4 +168,4 @@ done
 
 say "热安装守护进程已停止"
 refresh_status
-rm -f "$PID_FILE"
+_daemon_cleanup

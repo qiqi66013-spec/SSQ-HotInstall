@@ -74,19 +74,23 @@ compare_snapshots() {
     mkdir -p "$_cmtmp" 2>/dev/null || return 1
     ( cd "$_cma_dir" && "$BB" find . -type f 2>/dev/null | while IFS= read -r _cf; do
         _cs=$("$BB" sha256sum "$_cf" 2>/dev/null | cut -d' ' -f1)
-        printf '%s\t%s\n' "$_cf" "$_cs"
+        _cz=$("$BB" stat -c %s "$_cf" 2>/dev/null)
+        case "$_cz" in ''|*[!0-9]*) _cz=0 ;; esac
+        printf '%s\t%s\t%s\n' "$_cf" "$_cs" "$_cz"
       done | "$BB" sort ) > "$_cmtmp/a"
     ( cd "$_cmb_dir" && "$BB" find . -type f 2>/dev/null | while IFS= read -r _cf; do
         _cs=$("$BB" sha256sum "$_cf" 2>/dev/null | cut -d' ' -f1)
-        printf '%s\t%s\n' "$_cf" "$_cs"
+        _cz=$("$BB" stat -c %s "$_cf" 2>/dev/null)
+        case "$_cz" in ''|*[!0-9]*) _cz=0 ;; esac
+        printf '%s\t%s\t%s\n' "$_cf" "$_cs" "$_cz"
       done | "$BB" sort ) > "$_cmtmp/b"
     awk -F'\t' '
-        NR==FNR { a[$1]=$2; next }
-        { b[$1]=$2 }
+        NR==FNR { a[$1]=$2; asz[$1]=$3; next }
+        { b[$1]=$2; bsz[$1]=$3 }
         END {
-            for (p in b) if (!(p in a)) print "added\t" p "\t" b[p]
-            for (p in a) if (!(p in b)) print "deleted\t" p "\t" a[p]
-            for (p in a) if ((p in b) && a[p] != b[p]) print "changed\t" p "\t" a[p] "\t" b[p]
+            for (p in b) if (!(p in a)) print "added\t" p "\t" bsz[p]
+            for (p in a) if (!(p in b)) print "deleted\t" p "\t" asz[p]
+            for (p in a) if ((p in b) && a[p] != b[p]) print "changed\t" p "\t" asz[p] "\t" bsz[p]
         }' "$_cmtmp/a" "$_cmtmp/b" | "$BB" sort -k2
     rm -rf "$_cmtmp" 2>/dev/null
     return 0
@@ -147,7 +151,7 @@ case "$cmd" in
         echo "rc=$_urc"
         ;;
     reload-all)
-        if [ -d "$HELPER_DIR/reload.lock" ]; then
+        if lock_active || reload_lock_active; then
             echo "busy"
             exit 0
         fi
@@ -169,10 +173,14 @@ case "$cmd" in
     stop)
         if [ -f "$PID_FILE" ]; then
             _p=$(cat "$PID_FILE" 2>/dev/null)
-            [ -n "$_p" ] && kill "$_p" 2>/dev/null
+            if [ -n "$_p" ] && kill -0 "$_p" 2>/dev/null; then
+                _pcmd=$(tr '\0' ' ' < "/proc/$_p/cmdline" 2>/dev/null)
+                case "$_pcmd" in
+                    *hot_install_helper/bin/daemon.sh*) kill "$_p" 2>/dev/null ;;
+                esac
+            fi
         fi
         rm -f "$PID_FILE" 2>/dev/null
-        rm -rf "$LOCK_DIR" 2>/dev/null
         echo "ok"
         ;;
     set-auto)
@@ -192,6 +200,36 @@ case "$cmd" in
         esac
         refresh_status
         echo "ok"
+        ;;
+    set-auto-update)
+        case "${2:-}" in
+            1) : > "$AUTO_UPDATE_FILE" ;;
+            0) rm -f "$AUTO_UPDATE_FILE" ;;
+            *) echo "bad value"; exit 1 ;;
+        esac
+        refresh_status
+        echo "ok"
+        ;;
+    auto-update)
+        if ! update_lock_active; then
+            rm -f "$UPDATE_RESULT" 2>/dev/null
+            "$BB" setsid "$BB" sh "$MODULE_DIR/bin/update_worker.sh" auto </dev/null >/dev/null 2>&1 &
+        fi
+        echo "ok"
+        ;;
+    check-update)
+        if ! update_lock_active; then
+            rm -f "$UPDATE_RESULT" 2>/dev/null
+            "$BB" setsid "$BB" sh "$MODULE_DIR/bin/update_worker.sh" check </dev/null >/dev/null 2>&1 &
+        fi
+        echo "ok"
+        ;;
+    update-status)
+        if [ -f "$UPDATE_RESULT" ]; then
+            cat "$UPDATE_RESULT" 2>/dev/null
+        else
+            echo "idle"
+        fi
         ;;
     rescue-now)
         rescue_disable_all "手动一键救砖"

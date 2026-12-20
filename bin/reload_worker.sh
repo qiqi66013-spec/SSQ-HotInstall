@@ -18,11 +18,25 @@ else
 fi
 export HOT_APPLY_IN_INIT_NS
 
-_lock="$HELPER_DIR/reload.lock"
-if ! mkdir "$_lock" 2>/dev/null; then
+# 清理上次异常退出/重启遗留的 reload.lock
+if reload_lock_active; then
     exit 0
 fi
-trap 'rm -rf "$_lock"' EXIT
+if ! mkdir "$RELOAD_LOCK" 2>/dev/null; then
+    exit 0
+fi
+echo $$ > "$RELOAD_LOCK/pid" 2>/dev/null
+
+# 与 hot_apply 共用锁，避免同时修改模块目录/重跑脚本
+if ! lock_acquire; then
+    reload_state_write error 0 0 "" "另一个热安装任务正在运行，稍后再试"
+    rm -rf "$RELOAD_LOCK" 2>/dev/null
+    exit 0
+fi
+_reload_cleanup() {
+    lock_release
+    rm -rf "$RELOAD_LOCK" 2>/dev/null
+}
+trap '_reload_cleanup' EXIT
 reload_all_modules "${1:-}"
-rm -rf "$_lock" 2>/dev/null
 exit 0
