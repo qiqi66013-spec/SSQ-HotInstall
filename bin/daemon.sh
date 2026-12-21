@@ -51,85 +51,141 @@ reload_lock_active >/dev/null 2>&1 || true
 refresh_status
 
 _last_clean=$(date +%s)
+_last_status=0
+_tick=0
 
 while true; do
     [ -f "$HELPER_DIR/stop" ] && break
+    _tick=$((_tick + 1))
+    _active=0
+    _changed=0
 
-    # 开机兜底与服务启动检查
-    boot_tick
-    verify_tick
+    # 开机兜底：只有 boot.state=waiting 时才检查，正常开机后不再每秒 fork
+    _boot_waiting=0
+    if [ -f "$BOOT_STATE" ]; then
+        while IFS='=' read -r _bk _bv; do
+            [ "$_bk" = "state" ] && [ "$_bv" = "waiting" ] && _boot_waiting=1
+        done < "$BOOT_STATE"
+    fi
+    if [ "$_boot_waiting" = "1" ]; then
+        boot_tick
+        _active=1
+        _changed=1
+    fi
+
+    # 只有确实存在服务启动验证任务时才执行 verify_tick
+    _has_verify=0
+    for _vf in "$VERIFY_DIR"/*; do
+        [ -f "$_vf" ] || continue
+        _has_verify=1
+        break
+    done
+    if [ "$_has_verify" = "1" ]; then
+        verify_tick
+        _active=1
+        _changed=1
+    fi
 
     if [ -f "$NO_AUTO_FILE" ]; then
-        refresh_status
-        sleep 2
+        if [ "$_changed" = "1" ] || [ $((_tick - _last_status)) -ge 8 ]; then
+            refresh_status
+            _last_status=$_tick
+        fi
+        sleep 4
         continue
     fi
 
-    if install_running; then
-        # 安装进行中：清掉首次发现时间，等安装结束后重新计时
-        rm -f "$STATE_DIR"/* 2>/dev/null
-        refresh_status
-        sleep 1
-        continue
+    # 先用无 fork 的目录探测判断是否有待处理更新/卸载；空闲时进入低功耗休眠
+    _has_upd=0
+    for _d in "$UPDATE_DIR"/*; do
+        [ -d "$_d" ] || continue
+        _has_upd=1
+        break
+    done
+    _has_remove=0
+    for _d in "$MODULES_DIR"/*; do
+        [ -d "$_d" ] || continue
+        [ -f "$_d/remove" ] || continue
+        _has_remove=1
+        break
+    done
+
+    if [ "$_has_upd" = "1" ] || [ "$_has_remove" = "1" ]; then
+        if install_running; then
+            rm -f "$STATE_DIR"/* 2>/dev/null
+            refresh_status
+            _last_status=$_tick
+            sleep 1
+            continue
+        fi
     fi
 
     _now=$(date +%s)
     _ids=""
-    for _d in "$UPDATE_DIR"/*; do
-        [ -d "$_d" ] || continue
-        _id=${_d##*/}
+    _candidate=0
+    if [ "$_has_upd" = "1" ]; then
+        for _d in "$UPDATE_DIR"/*; do
+            [ -d "$_d" ] || continue
+            _id=${_d##*/}
 
-        # 已被自身流程/用户排除的模块不在守护进程里反复尝试
-        [ "$_id" = "$MODULE_ID" ] && continue
-        [ -f "$_d/.ksu_hot_install" ] && continue
-        [ -f "$SKIP_DIR/$_id" ] && continue
-        [ -f "$_d/module.prop" ] || continue
-        is_metamodule_dir "$_d" && continue
+            # 已被自身流程/用户排除的模块不在守护进程里反复尝试
+            [ "$_id" = "$MODULE_ID" ] && continue
+            [ -f "$_d/.ksu_hot_install" ] && continue
+            [ -f "$SKIP_DIR/$_id" ] && continue
+            [ -f "$_d/module.prop" ] || continue
+            is_metamodule_dir "$_d" && continue
+            _candidate=1
 
-        _stamp="$STATE_DIR/$_id"
-        if [ ! -f "$_stamp" ]; then
-            # 首次发现，记录时间，等待安装彻底结束
-            echo "$_now" > "$_stamp"
-            continue
-        fi
+            _stamp="$STATE_DIR/$_id"
+            if [ ! -f "$_stamp" ]; then
+                # 首次发现，记录时间，等待安装彻底结束
+                echo "$_now" > "$_stamp"
+                continue
+            fi
 
-        _seen=$(cat "$_stamp" 2>/dev/null)
-        case "$_seen" in
-            ''|*[!0-9]*) _seen=$_now; echo "$_now" > "$_stamp" ;;
-        esac
-        # 目录还在被写入（mtime 有变化）就重新计时
-        _m=$("$BB" stat -c %Y "$_d" 2>/dev/null)
-        case "$_m" in ''|*[!0-9]*) _m=0 ;; esac
-        if [ "$_m" -gt "$_seen" ]; then
-            echo "$_now" > "$_stamp"
-            _seen=$_now
-        fi
-        if [ $((_now - _seen)) -lt 2 ]; then
-            continue
-        fi
+            _seen=$(cat "$_stamp" 2>/dev/null)
+            case "$_seen" in
+                ''|*[!0-9]*) _seen=$_now; echo "$_now" > "$_stamp" ;;
+            esac
+            # 目录还在被写入（mtime 有变化）就重新计时
+            _m=$("$BB" stat -c %Y "$_d" 2>/dev/null)
+            case "$_m" in ''|*[!0-9]*) _m=0 ;; esac
+            if [ "$_m" -gt "$_seen" ]; then
+                echo "$_now" > "$_stamp"
+                _seen=$_now
+            fi
+            if [ $((_now - _seen)) -lt 2 ]; then
+                continue
+            fi
 
-        # 二次确认：安装进程没在跑，也没有 KernelSU 热安装标记
-        if install_running || [ -f "$_d/.ksu_hot_install" ]; then
-            continue
-        fi
+            # 二次确认：安装进程没在跑，也没有 KernelSU 热安装标记
+            if install_running || [ -f "$_d/.ksu_hot_install" ]; then
+                continue
+            fi
 
-        _ids="$_ids $_id"
-    done
+            _ids="$_ids $_id"
+        done
+    fi
+    [ "$_candidate" = "1" ] && _active=1
 
     # 管理器里点了卸载（写入 remove 标记）的模块：直接热卸载
-    for _d in "$MODULES_DIR"/*; do
-        [ -d "$_d" ] || continue
-        [ -f "$_d/remove" ] || continue
-        _id=${_d##*/}
-        [ "$_id" = "$MODULE_ID" ] && continue
-        is_metamodule_dir "$_d" && continue
-        case " $_ids " in
-            *" $_id "*) continue ;;
-        esac
-        _ids="$_ids $_id"
-    done
+    if [ "$_has_remove" = "1" ]; then
+        for _d in "$MODULES_DIR"/*; do
+            [ -d "$_d" ] || continue
+            [ -f "$_d/remove" ] || continue
+            _id=${_d##*/}
+            [ "$_id" = "$MODULE_ID" ] && continue
+            is_metamodule_dir "$_d" && continue
+            case " $_ids " in
+                *" $_id "*) continue ;;
+            esac
+            _ids="$_ids $_id"
+        done
+    fi
 
     if [ -n "$_ids" ]; then
+        _active=1
+        _changed=1
         # 本批一起交给 hot_apply，交给它统一加锁、统一处理 Zygote
         "$BB" sh "$APPLY" $_ids </dev/null >/dev/null 2>&1
 
@@ -160,10 +216,20 @@ while true; do
     if [ $((_now - _last_clean)) -gt 21600 ]; then
         cleanup_trash
         _last_clean=$_now
+        _changed=1
     fi
 
-    refresh_status
-    sleep 1
+    # 空闲时约 32 秒刷新一次状态；有待处理任务时每轮刷新
+    if [ "$_active" = "1" ] || [ "$_changed" = "1" ] || [ $((_tick - _last_status)) -ge 8 ]; then
+        refresh_status
+        _last_status=$_tick
+    fi
+
+    if [ "$_active" = "1" ]; then
+        sleep 1
+    else
+        sleep 4
+    fi
 done
 
 say "热安装守护进程已停止"

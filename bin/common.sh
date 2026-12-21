@@ -12,7 +12,7 @@ METAMODULE_DIR=$ADB_DIR/metamodule
 MODULE_ID=hot_install_helper
 MODULE_DIR=$MODULES_DIR/$MODULE_ID
 MODULE_VERSION=$(sed -n 's/^version=//p' "$MODULE_DIR/module.prop" 2>/dev/null | head -n 1 | tr -d '\r')
-[ -n "$MODULE_VERSION" ] || MODULE_VERSION=2.5
+[ -n "$MODULE_VERSION" ] || MODULE_VERSION=2.6
 HELPER_DIR=${KSU_HELPER_DIR:-$ADB_DIR/hot_install_helper}
 STATE_DIR=$HELPER_DIR/state
 TRASH_DIR=$HELPER_DIR/trash
