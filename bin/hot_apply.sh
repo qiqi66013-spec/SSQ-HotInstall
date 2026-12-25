@@ -23,6 +23,9 @@ rescue_repair_metamodule
 # 加锁：hot_apply 与 reload_worker 共用 $LOCK_DIR，避免并发写模块目录或重跑脚本
 if ! lock_acquire; then
     say "另一个热安装任务正在运行，稍后再试"
+    for _bid in "$@"; do
+        valid_id "$_bid" && printf 'busy' > "$STATE_DIR/$_bid.result" 2>/dev/null
+    done
     exit 1
 fi
 trap 'lock_release' EXIT
@@ -55,7 +58,10 @@ apply_one() {
         return $_rurc
     fi
 
-    [ -d "$_staged" ] || return 0
+    if [ ! -d "$_staged" ]; then
+        printf 'skip' > "$STATE_DIR/$_id.result" 2>/dev/null
+        return 0
+    fi
 
     if [ "$_id" = "$MODULE_ID" ]; then
         say "跳过自身：$_id"
@@ -148,6 +154,7 @@ apply_one() {
     if [ "$_had_disable" = "1" ]; then
         : > "$_live/disable"
         say "  旧版本为禁用状态，新版本保持禁用"
+        rm -f "$STATE_DIR/$_id.fail" "$SKIP_DIR/$_id" 2>/dev/null
         printf 'ok' > "$STATE_DIR/$_id.result"
         APPLIED=$((APPLIED + 1))
         return 0
@@ -207,7 +214,7 @@ apply_one() {
     # 记录为“下次开机待验证变更”，供开机超时兜底回滚
     if [ -f "$PENDING_BOOT" ]; then
         # 同一模块只保留最近一条记录
-        grep -v "^${_id}|" "$PENDING_BOOT" > "$PENDING_BOOT.tmp.$$" 2>/dev/null
+        awk -v p="${_id}|" 'index($0, p) != 1' "$PENDING_BOOT" > "$PENDING_BOOT.tmp.$$" 2>/dev/null
         mv -f "$PENDING_BOOT.tmp.$$" "$PENDING_BOOT" 2>/dev/null
     fi
     printf '%s|%s\n' "$_id" "$_prev_snap" >> "$PENDING_BOOT" 2>/dev/null
@@ -251,6 +258,7 @@ if [ "$NEED_ZYGOTE" = "1" ] && [ -f "$AUTO_ZYGOTE_FILE" ]; then
     sleep 1
 fi
 
+cleanup_trash >/dev/null 2>&1 || true
 refresh_status
 if [ $((APPLIED + FAILED + REMOVED)) -gt 0 ]; then
     notify "热安装完成：成功 $APPLIED 个，卸载 $REMOVED 个，失败 $FAILED 个"

@@ -50,6 +50,10 @@ lock_active >/dev/null 2>&1 || true
 reload_lock_active >/dev/null 2>&1 || true
 refresh_status
 
+# 用 /proc/uptime + 启动时基准换算当前时间，避免每个 tick fork date
+read -r _uptime0 _ < /proc/uptime 2>/dev/null
+[ -n "${_uptime0:-}" ] || _uptime0=0
+_epoch_base=$(( $(date +%s) - ${_uptime0%%.*} ))
 _last_clean=$(date +%s)
 _last_status=0
 _tick=0
@@ -59,12 +63,23 @@ while true; do
     _tick=$((_tick + 1))
     _active=0
     _changed=0
-
-    # 开机兜底：只有 boot.state=waiting 时才检查，正常开机后不再每秒 fork
     _boot_waiting=0
+    _has_verify=0
+
+    read -r _uptime_now _ < /proc/uptime 2>/dev/null
+    if [ -n "${_uptime_now:-}" ]; then
+        _now=$((_epoch_base + ${_uptime_now%%.*}))
+    else
+        _now=$(date +%s)
+    fi
+
+    # 开机兜底：只有 boot.state=waiting 时才检查
     if [ -f "$BOOT_STATE" ]; then
         while IFS='=' read -r _bk _bv; do
-            [ "$_bk" = "state" ] && [ "$_bv" = "waiting" ] && _boot_waiting=1
+            if [ "$_bk" = state ] && [ "$_bv" = waiting ]; then
+                _boot_waiting=1
+                break
+            fi
         done < "$BOOT_STATE"
     fi
     if [ "$_boot_waiting" = "1" ]; then
@@ -74,7 +89,6 @@ while true; do
     fi
 
     # 只有确实存在服务启动验证任务时才执行 verify_tick
-    _has_verify=0
     for _vf in "$VERIFY_DIR"/*; do
         [ -f "$_vf" ] || continue
         _has_verify=1
@@ -87,15 +101,15 @@ while true; do
     fi
 
     if [ -f "$NO_AUTO_FILE" ]; then
-        if [ "$_changed" = "1" ] || [ $((_tick - _last_status)) -ge 8 ]; then
+        if [ "$_changed" = "1" ] || [ $((_tick - _last_status)) -ge 16 ]; then
             refresh_status
             _last_status=$_tick
         fi
-        sleep 4
+        sleep 2
         continue
     fi
 
-    # 先用无 fork 的目录探测判断是否有待处理更新/卸载；空闲时进入低功耗休眠
+    # 无 fork 的目录探测判断是否有待处理更新/卸载
     _has_upd=0
     for _d in "$UPDATE_DIR"/*; do
         [ -d "$_d" ] || continue
@@ -118,15 +132,25 @@ while true; do
             sleep 1
             continue
         fi
+        if lock_active >/dev/null 2>&1 || reload_lock_active >/dev/null 2>&1; then
+            # 另一个热安装/重新生效任务正在跑：等待，避免重复执行和误计失败
+            _active=1
+            if [ $((_tick - _last_status)) -ge 16 ]; then
+                refresh_status
+                _last_status=$_tick
+            fi
+            sleep 1
+            continue
+        fi
     fi
 
-    _now=$(date +%s)
     _ids=""
     _candidate=0
     if [ "$_has_upd" = "1" ]; then
         for _d in "$UPDATE_DIR"/*; do
             [ -d "$_d" ] || continue
             _id=${_d##*/}
+            valid_id "$_id" || continue
 
             # 已被自身流程/用户排除的模块不在守护进程里反复尝试
             [ "$_id" = "$MODULE_ID" ] && continue
@@ -147,21 +171,15 @@ while true; do
             case "$_seen" in
                 ''|*[!0-9]*) _seen=$_now; echo "$_now" > "$_stamp" ;;
             esac
-            # 目录还在被写入（mtime 有变化）就重新计时
-            _m=$("$BB" stat -c %Y "$_d" 2>/dev/null)
-            case "$_m" in ''|*[!0-9]*) _m=0 ;; esac
-            if [ "$_m" -gt "$_seen" ]; then
+            # 目录还在被写入（mtime 有变化）就重新计时；-nt 使用 shell 内建，不再 fork stat
+            if [ "$_d" -nt "$_stamp" ]; then
                 echo "$_now" > "$_stamp"
                 _seen=$_now
             fi
-            if [ $((_now - _seen)) -lt 2 ]; then
+            if [ $((_now - _seen)) -lt 1 ]; then
                 continue
             fi
-
-            # 二次确认：安装进程没在跑，也没有 KernelSU 热安装标记
-            if install_running || [ -f "$_d/.ksu_hot_install" ]; then
-                continue
-            fi
+            [ -f "$_d/.ksu_hot_install" ] && continue
 
             _ids="$_ids $_id"
         done
@@ -174,6 +192,7 @@ while true; do
             [ -d "$_d" ] || continue
             [ -f "$_d/remove" ] || continue
             _id=${_d##*/}
+            valid_id "$_id" || continue
             [ "$_id" = "$MODULE_ID" ] && continue
             is_metamodule_dir "$_d" && continue
             case " $_ids " in
@@ -195,6 +214,10 @@ while true; do
                 ok|skip)
                     rm -f "$STATE_DIR/$_id.result" "$STATE_DIR/$_id" "$STATE_DIR/$_id.fail" 2>/dev/null
                     ;;
+                busy)
+                    # 锁冲突未执行：保留时间戳，下轮重试，不计失败
+                    rm -f "$STATE_DIR/$_id.result" 2>/dev/null
+                    ;;
                 *)
                     _count=$(cat "$STATE_DIR/$_id.fail" 2>/dev/null)
                     case "$_count" in ''|*[!0-9]*) _count=0 ;; esac
@@ -212,15 +235,15 @@ while true; do
         done
     fi
 
-    # 每 6 小时清理一次 trash 里的旧版本目录
-    if [ $((_now - _last_clean)) -gt 21600 ]; then
+    # 每 30 分钟清理一次 trash 里的旧版本目录（1 小时/8 个/256MB 上限）
+    if [ $((_now - _last_clean)) -gt 1800 ]; then
         cleanup_trash
         _last_clean=$_now
         _changed=1
     fi
 
     # 空闲时约 32 秒刷新一次状态；有待处理任务时每轮刷新
-    if [ "$_active" = "1" ] || [ "$_changed" = "1" ] || [ $((_tick - _last_status)) -ge 8 ]; then
+    if [ "$_active" = "1" ] || [ "$_changed" = "1" ] || [ $((_tick - _last_status)) -ge 16 ]; then
         refresh_status
         _last_status=$_tick
     fi
@@ -228,7 +251,7 @@ while true; do
     if [ "$_active" = "1" ]; then
         sleep 1
     else
-        sleep 4
+        sleep 2
     fi
 done
 

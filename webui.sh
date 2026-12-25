@@ -13,6 +13,52 @@ _b64_tag() {
     printf '%s' "$1" | "$BB" base64 -d 2>/dev/null | tr -d '\r\n'
 }
 
+_acquire_or_busy() {
+    if ! lock_acquire; then
+        echo "error=busy"
+        exit 1
+    fi
+    trap 'lock_release' EXIT
+}
+
+emit_pending() {
+    for _d in "$UPDATE_DIR"/*; do
+        [ -d "$_d" ] || continue
+        _id=${_d##*/}
+        [ "$_id" = "$MODULE_ID" ] && continue
+        valid_id "$_id" || continue
+        if [ -f "$SKIP_DIR/$_id" ]; then _skip=1; else _skip=0; fi
+        echo "$_id|$_skip"
+    done
+}
+
+emit_skip() {
+    for _f in "$SKIP_DIR"/*; do
+        [ -f "$_f" ] && echo "${_f##*/}"
+    done
+}
+
+emit_storage() {
+    _stot=0
+    for _sm in "$SNAP_ROOT"/*; do
+        [ -d "$_sm" ] || continue
+        _esid=${_sm##*/}
+        _sk=0
+        _sc=0
+        for _ss in "$_sm"/*; do
+            [ -d "$_ss" ] || continue
+            _sc=$((_sc + 1))
+            _skz=$(snapshot_meta_field "$_ss" size_kb)
+            case "$_skz" in ''|*[!0-9]*) _skz=0 ;; esac
+            _sk=$((_sk + _skz))
+        done
+        _stot=$((_stot + _sk))
+        echo "module|$_esid|$_sc|$_sk"
+    done
+    echo "total|$_stot"
+    echo "limits|$SNAP_KEEP|$SNAP_MAX_MB"
+}
+
 snapshot_overview() {
     for _od in "$MODULES_DIR"/*; do
         [ -d "$_od" ] || continue
@@ -38,7 +84,7 @@ snapshot_overview() {
         fi
         echo "module|$_oid|$_oname|$_over|$_ocnt|$_osize|$_ocrit|$_oblk"
         [ -d "$SNAP_ROOT/$_oid" ] || continue
-        for _os in $(ls -1 "$SNAP_ROOT/$_oid" 2>/dev/null | "$BB" sort -r); do
+        for _os in $(ls -1r "$SNAP_ROOT/$_oid" 2>/dev/null); do
             _osd="$SNAP_ROOT/$_oid/$_os"
             [ -d "$_osd" ] || continue
             _over2=$(clean_field "$(snapshot_meta_field "$_osd" version)")
@@ -103,19 +149,32 @@ case "$cmd" in
         refresh_status
         cat "$STATUS_FILE" 2>/dev/null
         ;;
+    page)
+        # WebUI 一次调用取回全部首页数据，避免 6 次独立进程/重复解析 common.sh
+        refresh_status
+        echo "@@STATUS"
+        cat "$STATUS_FILE" 2>/dev/null
+        echo "@@PENDING"
+        emit_pending
+        echo "@@SKIP"
+        emit_skip
+        echo "@@OVERVIEW"
+        snapshot_overview
+        echo "@@STORAGE"
+        emit_storage
+        echo "@@UPDATE"
+        if [ -f "$UPDATE_RESULT" ]; then
+            cat "$UPDATE_RESULT" 2>/dev/null
+        else
+            echo "idle"
+        fi
+        echo "@@END"
+        ;;
     pending)
-        for _d in "$UPDATE_DIR"/*; do
-            [ -d "$_d" ] || continue
-            _id=${_d##*/}
-            [ "$_id" = "$MODULE_ID" ] && continue
-            [ -f "$SKIP_DIR/$_id" ] && _skip=1 || _skip=0
-            echo "$_id|$_skip"
-        done
+        emit_pending
         ;;
     skip-list)
-        for _f in "$SKIP_DIR"/*; do
-            [ -f "$_f" ] && echo "${_f##*/}"
-        done
+        emit_skip
         ;;
     add-skip)
         _id=${2:-}
@@ -144,10 +203,12 @@ case "$cmd" in
             echo "error=confirm_required"
             exit 1
         fi
+        _acquire_or_busy
         : > "$MODULES_DIR/$_uid/remove" 2>/dev/null
         hot_uninstall_module "$_uid" >/dev/null 2>&1
         _urc=$?
         rm -f "$STATE_DIR/$_uid.result" 2>/dev/null
+        lock_release
         echo "rc=$_urc"
         ;;
     reload-all)
@@ -168,20 +229,35 @@ case "$cmd" in
         ;;
     start)
         "$BB" sh "$MODULE_DIR/bin/start_daemon.sh" >/dev/null 2>&1
-        echo "ok"
+        if daemon_running; then
+            echo "ok"
+        else
+            echo "error=start_failed"
+        fi
         ;;
     stop)
-        if [ -f "$PID_FILE" ]; then
-            _p=$(cat "$PID_FILE" 2>/dev/null)
-            if [ -n "$_p" ] && kill -0 "$_p" 2>/dev/null; then
-                _pcmd=$(tr '\0' ' ' < "/proc/$_p/cmdline" 2>/dev/null)
-                case "$_pcmd" in
-                    *hot_install_helper/bin/daemon.sh*) kill "$_p" 2>/dev/null ;;
-                esac
-            fi
+        _p=""
+        [ -f "$PID_FILE" ] && _p=$(cat "$PID_FILE" 2>/dev/null)
+        if [ -n "$_p" ] && kill -0 "$_p" 2>/dev/null; then
+            _pcmd=$(tr '\0' ' ' < "/proc/$_p/cmdline" 2>/dev/null)
+            case "$_pcmd" in
+                *"$MODULE_DIR/bin/daemon.sh"*)
+                    kill "$_p" 2>/dev/null
+                    _sw=0
+                    while [ "$_sw" -lt 20 ] && kill -0 "$_p" 2>/dev/null; do
+                        sleep 0.1
+                        _sw=$((_sw + 1))
+                    done
+                    ;;
+            esac
         fi
-        rm -f "$PID_FILE" 2>/dev/null
-        echo "ok"
+        if [ -n "$_p" ] && kill -0 "$_p" 2>/dev/null; then
+            echo "error=stop_failed"
+        else
+            rm -f "$PID_FILE" 2>/dev/null
+            refresh_status
+            echo "ok"
+        fi
         ;;
     set-auto)
         case "${2:-}" in
@@ -232,6 +308,7 @@ case "$cmd" in
         fi
         ;;
     rescue-now)
+        _acquire_or_busy
         rescue_disable_all "手动一键救砖"
         _rsf=$(rescue_state_get fail_streak)
         case "$_rsf" in ''|*[!0-9]*) _rsf=0 ;; esac
@@ -240,6 +317,7 @@ case "$cmd" in
         echo "ok"
         ;;
     rescue-restore)
+        _acquire_or_busy
         rescue_restore_disabled
         _rsf=$(rescue_state_get fail_streak)
         case "$_rsf" in ''|*[!0-9]*) _rsf=0 ;; esac
@@ -271,6 +349,7 @@ case "$cmd" in
         snapshot_overview
         ;;
     snapshot-create)
+        _acquire_or_busy
         _sid=${2:-}
         valid_id "$_sid" || { echo "error=bad_id"; exit 1; }
         [ -d "$MODULES_DIR/$_sid" ] || { echo "error=missing_module"; exit 1; }
@@ -285,6 +364,7 @@ case "$cmd" in
         fi
         ;;
     snapshot-delete)
+        _acquire_or_busy
         _sid=${2:-}
         _ssnap=${3:-}
         valid_id "$_sid" || { echo "error=bad_id"; exit 1; }
@@ -297,6 +377,7 @@ case "$cmd" in
         echo "ok"
         ;;
     snapshot-lock)
+        _acquire_or_busy
         _sid=${2:-}
         _ssnap=${3:-}
         _sval=${4:-}
@@ -304,6 +385,7 @@ case "$cmd" in
         echo "ok"
         ;;
     snapshot-tag)
+        _acquire_or_busy
         _sid=${2:-}
         _ssnap=${3:-}
         valid_id "$_sid" || { echo "error=bad_id"; exit 1; }
@@ -316,12 +398,15 @@ case "$cmd" in
         echo "ok"
         ;;
     rollback)
+        _acquire_or_busy
         _sid=${2:-}
         _ssnap=${3:-}
         _sconfirm=${4:-}
         _sclean=${5:-1}
         rollback_module "$_sid" "$_ssnap" "$_sconfirm" "$_sclean" >/dev/null 2>&1
-        echo "rc=$?"
+        _rrc=$?
+        lock_release
+        echo "rc=$_rrc"
         ;;
     conflict-check)
         conflict_check "${2:-}" "${3:-}"
@@ -330,26 +415,10 @@ case "$cmd" in
         compare_snapshots "${2:-}" "${3:-}" "${4:-}"
         ;;
     storage)
-        _stot=0
-        for _sm in "$SNAP_ROOT"/*; do
-            [ -d "$_sm" ] || continue
-            _sid=${_sm##*/}
-            _sk=0
-            _sc=0
-            for _ss in "$_sm"/*; do
-                [ -d "$_ss" ] || continue
-                _sc=$((_sc + 1))
-                _skz=$(snapshot_meta_field "$_ss" size_kb)
-                case "$_skz" in ''|*[!0-9]*) _skz=0 ;; esac
-                _sk=$((_sk + _skz))
-            done
-            _stot=$((_stot + _sk))
-            echo "module|$_sid|$_sc|$_sk"
-        done
-        echo "total|$_stot"
-        echo "limits|$SNAP_KEEP|$SNAP_MAX_MB"
+        emit_storage
         ;;
     clear-snapshots)
+        _acquire_or_busy
         _starget=${2:-all}
         _sdel=0
         _sfreed=0
@@ -375,6 +444,7 @@ case "$cmd" in
         echo "freed_kb=$_sfreed"
         ;;
     clear-all-snapshots)
+        _acquire_or_busy
         # 清空全部快照记录（包括已加锁的），用于“回到干净状态”
         _cad=0
         for _casd in "$SNAP_ROOT"/*; do
@@ -418,6 +488,7 @@ case "$cmd" in
         fi
         ;;
     import-finish)
+        _acquire_or_busy
         import_archive "$EXPORT_DIR/import.tmp" > "$HELPER_DIR/.import_result.$$" 2>/dev/null
         _irc=$?
         cat "$HELPER_DIR/.import_result.$$" 2>/dev/null

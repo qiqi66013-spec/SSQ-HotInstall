@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SSQ热安装</title>
-<meta name="ssq-version" content="2.6">
+<meta name="ssq-version" content="2.7">
 <meta name="ssq-channel" content="hotinstall">
 <meta name="ssq-ui" content="SSQ normal 5.9.5">
-<style>
-:root {
+<style>:root {
   --bg: #000000;
   --card: #000000;
   --card2: #0b0b0b;
@@ -32,14 +31,6 @@ body {
 header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 10px; margin: 4px 2px 14px; }
 h1 { font-size: 21px; margin: 0; letter-spacing: .5px; font-weight: 700; white-space: nowrap; }
 .header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
-button.applybtn {
-  padding: 6px 9px; border-radius: 999px;
-  border: 1px solid rgba(42, 171, 238, .55);
-  background: rgba(42, 171, 238, .15); color: #9fe0ff;
-  font-size: 11px; font-weight: 650; white-space: nowrap;
-}
-button.applybtn:active { background: rgba(42, 171, 238, .3); }
-.subtitle { color: var(--muted); font-size: 12px; margin: 2px 2px 16px; }
 .pill {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 12px; padding: 5px 10px; border-radius: 999px;
@@ -48,14 +39,6 @@ button.applybtn:active { background: rgba(42, 171, 238, .3); }
 }
 .pill.online { background: rgba(50, 214, 122, .12); color: var(--ok); border-color: rgba(50, 214, 122, .35); }
 .pill.offline { background: rgba(255, 107, 107, .12); color: var(--err); border-color: rgba(255, 107, 107, .35); }
-.banner {
-  margin: 0 0 12px; padding: 10px 12px; border-radius: 12px;
-  font-size: 13px; line-height: 1.45; word-break: break-word;
-  border: 1px solid var(--line); background: var(--card);
-}
-.banner.info { border-color: rgba(42, 171, 238, .35); color: #b9e3ff; }
-.banner.ok { border-color: rgba(50, 214, 122, .4); color: #b8f5d2; }
-.banner.error { border-color: rgba(255, 107, 107, .45); color: #ffc2c2; }
 .hidden { display: none !important; }
 .card {
   background: var(--card); border: 1px solid var(--line); border-radius: 16px;
@@ -64,7 +47,6 @@ button.applybtn:active { background: rgba(42, 171, 238, .3); }
 .card h2 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .section-head h2 { margin: 0; }
-.head-actions { display: flex; align-items: center; gap: 6px; }
 .count { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 6px; }
 label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 6px; }
 input[type="text"], input[type="search"] {
@@ -90,15 +72,6 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.primary:active { background: #48b9f3; }
 button.green { background: var(--ok); border-color: var(--ok); color: #041109; font-weight: 650; }
 button.green:active { background: #4ae391; }
-button.diag-bad { background: #ff4d4f !important; border-color: #ff4d4f !important; color: #fff !important; }
-.diag-pre { white-space: pre-wrap; word-break: break-word; font: 13px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); margin: 0; }
-button.has-update, .tab.has-update { position: relative; overflow: visible; }
-button.has-update::after, .tab.has-update::after { content: ""; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4f; box-shadow: 0 0 0 2px #000; }
-.conn-list { max-height: 45vh; overflow: auto; margin-top: 8px; }
-.conn-row { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
-.conn-row:last-child { border-bottom: 0; }
-.conn-title { color: var(--text); font-weight: 600; word-break: break-all; }
-.conn-meta { color: var(--muted); margin-top: 3px; word-break: break-all; }
 button.submanage { font-size: 17px; padding: 10px 15px; border-radius: 12px; color: var(--ok); border-color: rgba(50, 214, 122, .55); background: rgba(50, 214, 122, .08); font-weight: 700; }
 button.ghost { background: transparent; color: var(--muted); }
 button.ghost:active { background: #16233a; color: var(--text); }
@@ -111,33 +84,7 @@ button.small { padding: 6px 10px; font-size: 12px; }
   word-break: break-word;
 }
 .nodes { display: flex; flex-direction: column; gap: 7px; }
-button.node {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  width: 100%; text-align: left; padding: 10px 12px;
-  background: var(--card2); border: 1px solid var(--line); border-radius: 10px;
-  color: var(--text); font-size: 13px; line-height: 1.35;
-}
-.node-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.latency {
-  flex: 0 0 auto; font-size: 11px; color: var(--muted);
-  white-space: nowrap; font-variant-numeric: tabular-nums;
-}
-.latency.fast { color: var(--ok); }
-.latency.mid { color: var(--warn); }
-.latency.slow { color: #ff9f43; }
-.latency.bad { color: var(--err); }
-button.node.auto { color: #cfe8ff; border-style: dashed; }
-button.node.selected {
-  border-color: var(--accent); background: rgba(42, 171, 238, .15);
-  color: #e9f8ff; box-shadow: inset 3px 0 0 var(--accent);
-}
 .empty { color: var(--muted); font-size: 13px; padding: 8px 2px; }
-pre.log {
-  margin: 0; padding: 10px; border-radius: 10px; background: #050505;
-  border: 1px solid var(--line); color: #b8c7dc; font-size: 11px;
-  line-height: 1.5; max-height: 280px; overflow: auto;
-  white-space: pre-wrap; word-break: break-all;
-}
 footer { color: var(--muted); font-size: 11px; line-height: 1.6; padding: 4px 2px; }
 .hint { color: var(--muted); font-size: 11px; margin-top: 6px; line-height: 1.55; }
 .modal {
@@ -151,64 +98,10 @@ footer { color: var(--muted); font-size: 11px; line-height: 1.6; padding: 4px 2p
   background: var(--card); border: 1px solid var(--line); border-radius: 16px;
   padding: 14px; box-shadow: 0 14px 44px rgba(0, 0, 0, .5);
 }
-@media (min-width: 700px) {
-  .modal { align-items: center; }
-}
+@media (min-width: 700px) {.modal { align-items: center; }}
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .modal-head h2 { margin: 0; font-size: 16px; }
 .modal-sep { height: 1px; background: var(--line); margin: 12px 0; }
-.sub-row {
-  display: flex; align-items: flex-start; gap: 10px; padding: 9px 0;
-  border-bottom: 1px solid var(--line);
-}
-.sub-url { flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 1.45; word-break: break-all; color: #cfe8ff; }
-.sub-actions { flex: none; display: flex; gap: 6px; }
-.badge-current {
-  display: inline-block; font-size: 10px; color: var(--ok);
-  border: 1px solid rgba(50, 214, 122, .35); background: rgba(50, 214, 122, .1);
-  border-radius: 999px; padding: 1px 7px; margin-bottom: 4px;
-}
-.app-cats { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; }
-button.catbtn {
-  padding: 6px 10px; border-radius: 999px; font-size: 12px;
-  background: transparent; color: var(--muted);
-}
-button.catbtn.active { background: rgba(42, 171, 238, .15); border-color: rgba(42, 171, 238, .55); color: #9fe0ff; }
-.app-tools { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
-.app-tools button { flex: none; }
-.app-tools input[type="search"] { flex: 1 1 auto; font-family: inherit; }
-.app-list {
-  max-height: 48vh; overflow: auto; border: 1px solid var(--line);
-  border-radius: 10px; padding: 2px 10px; background: var(--card2);
-}
-.app-row {
-  display: flex; align-items: flex-start; gap: 10px; padding: 9px 0;
-  border-bottom: 1px solid var(--line); cursor: pointer;
-}
-.app-row:last-child { border-bottom: 0; }
-.app-row.static { cursor: default; }
-.app-row input[type="checkbox"] { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
-.app-text { flex: 1 1 auto; min-width: 0; }
-.app-label { display: block; font-size: 13px; color: var(--text); word-break: break-word; }
-.app-pkg {
-  display: block; font-size: 11px; color: var(--muted); word-break: break-all;
-  margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-.app-tag {
-  flex: none; font-size: 10px; color: var(--muted);
-  border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; margin-top: 2px;
-}
-.empty-row { text-align: center; color: var(--muted); padding: 18px 0; font-size: 13px; }
-
-.app-icon { width: 38px; height: 38px; border-radius: 9px; flex: none; object-fit: contain; background: #1a1a1a; }
-.app-row.app-click:active { opacity: .72; }
-.app-state { flex: none; font-size: 11px; border-radius: 999px; padding: 3px 8px; border: 1px solid var(--line); color: var(--muted); margin-top: 2px; }
-.app-row.app-proxy .app-state { color: #041109; background: var(--ok); border-color: var(--ok); font-weight: 700; }
-.app-row.app-rule .app-state { color: #041109; background: #ffc857; border-color: #ffc857; font-weight: 700; }
-.app-row.app-proxy { background: rgba(50, 214, 122, .04); }
-
-.about-text { color: var(--muted); font-size: 12px; line-height: 1.7; }
-
 select {
   width: 100%; box-sizing: border-box; padding: 10px 11px;
   border-radius: 10px; border: 1px solid var(--line);
@@ -217,22 +110,6 @@ select {
 }
 select:focus { border-color: rgba(42, 171, 238, .7); }
 #app { padding-bottom: 92px; }
-.bottom-nav {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 80;
-  display: flex; justify-content: center; gap: 8px;
-  padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
-  background: rgba(0, 0, 0, .94); border-top: 1px solid var(--line);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-}
-.bottom-nav .tab {
-  flex: 1 1 0; max-width: 360px; padding: 10px 14px; border-radius: 999px;
-  border: 1px solid transparent; background: transparent; color: var(--muted);
-  font-size: 13px; font-weight: 600;
-}
-.bottom-nav .tab.active {
-  background: rgba(42, 171, 238, .15); color: #9fe0ff;
-  border-color: rgba(42, 171, 238, .55);
-}
 .switch-row {
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
   padding: 12px 0; border-top: 1px solid var(--line);
@@ -255,21 +132,8 @@ select:focus { border-color: rgba(42, 171, 238, .7); }
 }
 .switch input:checked + .slider { background: var(--accent); }
 .switch input:checked + .slider:before { transform: translateX(20px); }
-.hint.error { color: var(--err); white-space: pre-line; }
-@media (max-width: 420px) {
-  .bottom-nav .tab { max-width: none; }
-}
-
-.quick-row {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 8px 0; border-top: 1px solid var(--line);
-}
-.quick-row:first-of-type { border-top: 0; padding-top: 0; }
-.quick-row:last-of-type { padding-bottom: 0; }
-.quick-row button { flex: none; }
-.quick-note { color: var(--muted); font-size: 12px; }
-@media (min-width: 700px) { .country-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-
+@media (max-width: 420px) {}
+@media (min-width: 700px) {}
 /* v4.24 light system-settings style */
 :root { --bg:#e9ebef; --card:#ffffff; --card2:#f3f4f6; --text:#1c1c1e; --muted:#878b92; --line:#e2e4e8; --accent:#6fcf97; --ok:#6fcf97; --warn:#ff9f0a; --err:#ff3b30; }
 html, body { background:linear-gradient(180deg,#edeff2 0%,#e7e9ed 100%); background-attachment:fixed; color:#1c1c1e; }
@@ -278,7 +142,7 @@ header { margin:2px 2px 12px; }
 h1 { font-size:20px; color:#1c1c1e; }
 .card { background:#fff; border:0; border-radius:20px; box-shadow:0 4px 18px rgba(27,35,48,.05), 0 1px 2px rgba(27,35,48,.04); padding:16px; }
 .card h2 { color:#1c1c1e; font-size:16px; }
-.meta, .hint, label, .count, .empty, .subtitle { color:var(--muted); }
+.meta, .hint, label, .count, .empty { color:var(--muted); }
 button { background:#f2f2f7; color:#1c1c1e; border:1px solid #e5e5ea; }
 button:active { background:#e5e5ea; }
 button.primary { background:#34c759; border-color:#34c759; color:#fff; }
@@ -289,70 +153,30 @@ button.ghost:active { background:#f2f2f7; color:#1c1c1e; }
 input[type="text"], input[type="search"], textarea, select { background:#f7f8fa; color:#1c1c1e; border-color:#e5e5ea; }
 .modal-card { background:#fff; color:#1c1c1e; border-color:#e5e5ea; }
 .modal-head h2, .modal-card h2 { color:#1c1c1e; }
-.banner { background:#fff; color:#1c1c1e; border-color:#e5e5ea; }
 .pill { background:#fff4e5; color:#c76b00; border-color:#ffd7a8; }
 .pill.online { background:#eafaf0; color:#1c8f45; border-color:#b7ebc9; }
 .pill.offline { background:#fff0f0; color:#c92a2a; border-color:#ffc9c9; }
-.status-dot { display:inline-block; width:10px; height:10px; border-radius:50%; flex:none; }
-.status-dot.online { background:#34c759; box-shadow:0 0 0 3px rgba(52,199,89,.18); }
-.status-dot.offline { background:#ff3b30; box-shadow:0 0 0 3px rgba(255,59,48,.16); }
 .switch .slider { background:#d1d1d6; }
 .switch .slider:before { box-shadow:0 2px 5px rgba(0,0,0,.22); }
 .switch input:checked + .slider { background:#34c759; }
 .current { background:#f7f8fa; color:#1c1c1e; border-color:#e5e5ea; }
 .nodes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-button.node { flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:4px; min-height:72px; padding:9px 8px; background:#f7f8fa; color:#1c1c1e; border-color:#e5e5ea; border-radius:12px; }
-button.node .node-name { width:100%; font-size:12px; line-height:1.35; }
-button.node .latency { font-size:11px; color:var(--muted); margin-top:auto; }
-button.node.selected { border-color:#34c759; background:#eafaf0; color:#1c1c1e; box-shadow:inset 3px 0 0 #34c759; }
-button.node.auto { color:#1c8f45; border-style:dashed; }
-.latency.fast { color:#1c8f45; } .latency.mid { color:#c76b00; } .latency.bad { color:#c92a2a; }
 .quick-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .quick-grid button { width:100%; padding:10px 6px; font-size:13px; }
-.quick-note { display:none; }
-.app-icon { background:#f2f2f7; }
-.app-row { border-color:#e5e5ea; align-items:center; }
-.app-row.app-proxy { background:#eafaf0; }
-.app-row.app-proxy .app-state, .app-row.app-rule .app-state { color:#fff; }
-.app-state { color:#6b6b70; background:#f2f2f7; border-color:#e5e5ea; }
-.app-row.app-proxy .app-state { background:#34c759; border-color:#34c759; }
-.app-row.app-rule .app-state { background:#ff9f0a; border-color:#ff9f0a; }
-.diag-pre { color:#1c1c1e; }
 /* no bottom nav */
-.bottom-nav { display:none !important; }
 #app { padding-bottom:28px; }
-.quick-row { display:none; }
-
-
 /* v4.24 light green bold system style */
 :root { --accent:#6fcf97; --ok:#6fcf97; }
 button.primary, button.green { background:#6fcf97; border-color:#6fcf97; color:#fff; }
 button.primary:active, button.green:active { background:#5bbd82; }
-button.diag-bad { background:#ff3b30 !important; border-color:#ff3b30 !important; color:#fff !important; }
 body, button, input, textarea, select { font-weight:600; }
-h1, h2, .switch-title, .app-label, .node-name, .section-head h2 { font-weight:700; }
-.app-modes { display:flex; gap:5px; flex:none; align-items:center; }
-.app-modes button { padding:5px 8px; font-size:11px; border-radius:999px; font-weight:700; background:#f2f2f7; color:#8e8e93; border:1px solid #e5e5ea; }
-.app-modes button.active[data-mode="direct"] { background:#e5e5ea; color:#1c1c1e; border-color:#c7c7cc; }
-.app-modes button.active[data-mode="proxy"] { background:#6fcf97; color:#fff; border-color:#6fcf97; }
-.app-modes button.active[data-mode="rule"] { background:#ff9f0a; color:#fff; border-color:#ff9f0a; }
-.app-row { align-items:center; }
-.app-row.app-proxy, .app-row.app-rule { background:transparent; }
+h1, h2, .switch-title, .section-head h2 { font-weight:700; }
 .quick-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .quick-grid button { font-size:12px; padding:10px 4px; font-weight:700; }
 .modal-head-actions { display:flex; align-items:center; gap:8px; }
 .modal-head-actions button { min-height:36px; padding:7px 12px; font-size:12px; font-weight:700; }
-.diag-panel { background:#fff; border:1px solid #f3c2c0; }
-.diag-title { font-size:15px; font-weight:700; margin-bottom:8px; }
-.diag-panel .diag-pre { color:#1c1c1e; font-size:13px; }
-
 /* v424 layout tweaks */
-.sub-manage-wrap { display:flex; justify-content:center; margin-top:12px; }
-.sub-name { font-size:13px; font-weight:700; color:#1c1c1e; margin-bottom:2px; word-break:break-word; }
 .meta { white-space:pre-line; line-height:1.8; }
-.diag-panel { position:fixed !important; left:50%; bottom:24px; transform:translateX(-50%); width:min(78vw,320px); max-height:38vh; overflow:auto; z-index:9999; padding:12px 14px; border-radius:16px; background:#fff; border:1px solid #e5e5ea; box-shadow:0 8px 28px rgba(27,35,48,.18); }
-.diag-panel .diag-pre { font-size:12px; font-weight:600; line-height:1.65; color:#1c1c1e; }
-
 /* v424 custom theme */
 .appearance-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin-bottom:12px; }
 .appearance-row label { display:flex; align-items:center; gap:8px; margin:0; color:var(--text); font-size:13px; font-weight:600; }
@@ -362,15 +186,6 @@ h1, h2, .switch-title, .app-label, .node-name, .section-head h2 { font-weight:70
 .sub-info { flex:1 1 auto; min-width:0; }
 .sub-info h2 { margin:0 0 8px; }
 .sub-card-body .submanage { flex:0 0 auto; margin:0; }
-.sub-form label { margin-top:10px; }
-.sub-form .row { margin-top:10px; }
-.sub-list { max-height:38vh; overflow:auto; }
-.sub-row { cursor:pointer; }
-.sub-row:hover { background:#f7f8fa; }
-.diag-panel .diag-pre { text-align:center; }
-
-.diag-panel.diag-ok { background:transparent !important; border-color:transparent !important; box-shadow:none !important; }
-.diag-panel.diag-ok .diag-pre { text-align:center; font-size:15px; color:#1c1c1e; }
 .appearance-btn { display:inline-flex; align-items:center; gap:8px; padding:7px 11px; border-radius:12px; background:#f2f2f7; border:1px solid #e5e5ea; color:#1c1c1e; font-weight:700; font-size:13px; }
 .swatch { width:24px; height:24px; border-radius:50%; display:inline-block; border:1px solid #d1d1d6; background:#fff; }
 .color-modal { max-width:420px; }
@@ -380,152 +195,101 @@ h1, h2, .switch-title, .app-label, .node-name, .section-head h2 { font-weight:70
 .card-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
 .card-tabs button { padding:8px 2px; font-size:12px; }
 .card-tabs button.active { background:#6fcf97; border-color:#6fcf97; color:#fff; }
-.sub-ua-btn { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 11px; border-radius:12px; background:#f7f8fa; border:1px solid #e5e5ea; color:#1c1c1e; font-weight:700; font-size:13px; text-align:left; }
-.sub-ua-btn span:last-child { color:#8e8e93; }
-.ua-card { max-width:420px; }
-.ua-list { display:flex; flex-direction:column; gap:8px; max-height:55vh; overflow:auto; }
-.ua-item { text-align:left; padding:11px 12px; border-radius:12px; }
-.ua-item.active { background:#eafaf0; border-color:#6fcf97; color:#1c8f45; }
 .node-modal-card { max-width:620px; }
 .node-modal-card #nodeList { max-height:52vh; overflow:auto; }
-
 /* v425 glass diagnostic toast */
-.diag-panel { background:rgba(255,255,255,.62) !important; border:1px solid rgba(255,255,255,.62) !important; -webkit-backdrop-filter:blur(18px) saturate(1.35); backdrop-filter:blur(18px) saturate(1.35); box-shadow:0 12px 36px rgba(27,35,48,.16), inset 0 1px 0 rgba(255,255,255,.55) !important; }
-.diag-panel.diag-ok { background:rgba(255,255,255,.42) !important; border-color:rgba(255,255,255,.5) !important; }
-
 #subModal { padding-bottom:28vh; }
 #uaModal, #colorModal { z-index:9999 !important; }
-
-.sub-current-btn { color:#1c8f45 !important; background:#eafaf0 !important; border-color:#b7ebc9 !important; font-weight:700; }
-.diag-panel.diag-ok { background:transparent !important; border-color:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; transition:opacity calc(.8s * var(--anim-scale, 1)) ease, filter calc(.8s * var(--anim-scale, 1)) ease; }
-.diag-panel.diag-ok.diag-fade { opacity:0; filter:blur(12px); }
 /* water droplet glass for modals and diagnostic card */
-.modal-card { background-color:rgba(255,255,255,.74) !important; background-image:radial-gradient(circle at 18% 26%,rgba(255,255,255,.95) 0 1.2px,rgba(255,255,255,.32) 2px,transparent 4px),radial-gradient(ellipse at 72% 58%,rgba(255,255,255,.68) 0 2px,rgba(255,255,255,.22) 4px,transparent 7px),radial-gradient(circle at 42% 82%,rgba(210,235,248,.55) 0 1.5px,rgba(255,255,255,.16) 3px,transparent 5px),radial-gradient(circle at 86% 18%,rgba(255,255,255,.55) 0 1px,transparent 3px) !important; background-size:110px 140px,170px 200px,80px 100px,130px 170px !important; -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3); border:1px solid rgba(255,255,255,.7) !important; animation:waterSlide 14s linear infinite; }
-@keyframes waterSlide { from { background-position:0 0,0 0,0 0,0 0; } to { background-position:0 140px,0 200px,0 100px,0 170px; } }
-.diag-panel { background-color:rgba(255,255,255,.38) !important; background-image:radial-gradient(circle at 18% 26%,rgba(255,255,255,.95) 0 1.2px,rgba(255,255,255,.3) 2px,transparent 4px),radial-gradient(ellipse at 72% 58%,rgba(255,255,255,.62) 0 2px,rgba(255,255,255,.18) 4px,transparent 7px) !important; background-size:95px 120px,150px 180px !important; animation:waterSlide 12s linear infinite; }
+.modal-card { background-color:rgba(255,255,255,.74) !important; background-image:radial-gradient(circle at 18% 26%,rgba(255,255,255,.95) 0 1.2px,rgba(255,255,255,.32) 2px,transparent 4px),radial-gradient(ellipse at 72% 58%,rgba(255,255,255,.68) 0 2px,rgba(255,255,255,.22) 4px,transparent 7px),radial-gradient(circle at 42% 82%,rgba(210,235,248,.55) 0 1.5px,rgba(255,255,255,.16) 3px,transparent 5px),radial-gradient(circle at 86% 18%,rgba(255,255,255,.55) 0 1px,transparent 3px) !important; background-size:110px 140px,170px 200px,80px 100px,130px 170px !important; -webkit-backdrop-filter:blur(12px) saturate(1.3); backdrop-filter:blur(12px) saturate(1.3); border:1px solid rgba(255,255,255,.7) !important;  }
 .node-modal-card #nodeList { max-height:44vh; }
-
-
 /* v426 more glass, droplets, 3s dissolve */
-.modal-card { background-color:rgba(255,255,255,.56) !important; -webkit-backdrop-filter:blur(24px) saturate(1.35); backdrop-filter:blur(24px) saturate(1.35); background-image:radial-gradient(circle at 16% 22%,rgba(255,255,255,.98) 0 1.6px,rgba(255,255,255,.45) 2.6px,transparent 5px),radial-gradient(ellipse at 70% 52%,rgba(255,255,255,.75) 0 2.4px,rgba(255,255,255,.28) 4.5px,transparent 8px),radial-gradient(circle at 42% 78%,rgba(205,232,248,.75) 0 1.8px,rgba(255,255,255,.22) 3.2px,transparent 6px),radial-gradient(circle at 86% 16%,rgba(255,255,255,.65) 0 1.4px,rgba(255,255,255,.18) 2.6px,transparent 5px),radial-gradient(ellipse at 28% 60%,rgba(255,255,255,.55) 0 2px,transparent 6px) !important; background-size:120px 150px,180px 210px,90px 110px,140px 180px,160px 190px !important; animation:waterSlide 16s linear infinite; }
-@keyframes waterSlide { from { background-position:0 0,0 0,0 0,0 0,0 0; } to { background-position:0 150px,0 210px,0 110px,0 180px,0 190px; } }
-.diag-panel { background-color:rgba(255,255,255,.30) !important; -webkit-backdrop-filter:blur(24px) saturate(1.35); backdrop-filter:blur(24px) saturate(1.35); }
-.diag-panel.diag-ok { transition:opacity calc(3s * var(--anim-scale, 1)) ease, filter calc(3s * var(--anim-scale, 1)) ease; }
-.diag-panel.diag-ok.diag-fade { opacity:0; filter:blur(18px); }
+.modal-card { background-color:rgba(255,255,255,.56) !important; -webkit-backdrop-filter:blur(12px) saturate(1.35); backdrop-filter:blur(12px) saturate(1.35); background-image:radial-gradient(circle at 16% 22%,rgba(255,255,255,.98) 0 1.6px,rgba(255,255,255,.45) 2.6px,transparent 5px),radial-gradient(ellipse at 70% 52%,rgba(255,255,255,.75) 0 2.4px,rgba(255,255,255,.28) 4.5px,transparent 8px),radial-gradient(circle at 42% 78%,rgba(205,232,248,.75) 0 1.8px,rgba(255,255,255,.22) 3.2px,transparent 6px),radial-gradient(circle at 86% 16%,rgba(255,255,255,.65) 0 1.4px,rgba(255,255,255,.18) 2.6px,transparent 5px),radial-gradient(ellipse at 28% 60%,rgba(255,255,255,.55) 0 2px,transparent 6px) !important; background-size:120px 150px,180px 210px,90px 110px,140px 180px,160px 190px !important;  }
 .node-modal-card #nodeList { max-height:calc(4 * 88px + 3 * 8px); overflow:auto; }
-
-
 /* v427 more transparent glass, readable text */
 .modal { background:rgba(0,0,0,.24) !important; }
 .modal-card { background-color:rgba(255,255,255,.40) !important; -webkit-backdrop-filter:blur(10px) saturate(1.2); backdrop-filter:blur(10px) saturate(1.2); }
-.modal-card, .modal-card h2, .modal-card .switch-title, .modal-card .hint, .modal-card label, .modal-card .meta, .modal-card .sub-name, .modal-card .sub-url, .modal-card .app-label, .modal-card input, .modal-card select, .modal-card textarea, .modal-card .empty-row, .modal-card .diag-pre { color:#111 !important; }
+.modal-card, .modal-card h2, .modal-card .switch-title, .modal-card .hint, .modal-card label, .modal-card .meta, .modal-card input, .modal-card select, .modal-card textarea { color:#111 !important; }
 .modal-card .hint, .modal-card label { color:#333 !important; }
-.modal-card h2, .modal-card .switch-title, .modal-card .sub-name, .modal-card .app-label { font-weight:800 !important; }
-
-
+.modal-card h2, .modal-card .switch-title { font-weight:800 !important; }
 /* v428 glass inputs, stronger blur, highlighted small text */
 .modal { background:rgba(0,0,0,.30) !important; }
-.modal-card { background-color:rgba(255,255,255,.72) !important; -webkit-backdrop-filter:blur(34px) saturate(1.4); backdrop-filter:blur(34px) saturate(1.4); }
-.diag-panel { background-color:rgba(255,255,255,.55) !important; -webkit-backdrop-filter:blur(30px) saturate(1.35); backdrop-filter:blur(30px) saturate(1.35); }
-input[type="text"], input[type="search"], textarea, select { background:var(--card) !important; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); color:#000 !important; border-color:rgba(0,0,0,.10) !important; }
-.modal-card input[type="text"], .modal-card input[type="search"], .modal-card textarea, .modal-card select { background:rgba(255,255,255,.50) !important; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); color:#000 !important; border-color:rgba(255,255,255,.72) !important; }
-.meta, .hint, label, .count, .empty, .subtitle, .latency, .sub-url, .app-pkg, .sub-name, .switch-title, .diag-pre, .empty-row { color:#111 !important; font-weight:700 !important; }
+.modal-card { background-color:rgba(255,255,255,.72) !important; -webkit-backdrop-filter:blur(12px) saturate(1.2); backdrop-filter:blur(12px) saturate(1.2); }
+input[type="text"], input[type="search"], textarea, select { background:var(--card) !important;   color:#000 !important; border-color:rgba(0,0,0,.10) !important; }
+.modal-card input[type="text"], .modal-card input[type="search"], .modal-card textarea, .modal-card select { background:rgba(255,255,255,.50) !important;   color:#000 !important; border-color:rgba(255,255,255,.72) !important; }
+.meta, .hint, label, .count, .empty, .switch-title { color:#111 !important; font-weight:700 !important; }
 .modal-card .hint, .modal-card label { color:#111 !important; font-weight:700 !important; }
 .modal-card .ghost, .modal-card .ghost.small { color:#111 !important; font-weight:700 !important; }
-.modal-card .node-name { color:#111 !important; }
 .modal-card input::placeholder, .modal-card textarea::placeholder { color:#555 !important; opacity:1; }
-
-
 /* v429 Apple-style glass buttons and switches */
-button:not(.swatch-btn), .app-modes button, .ua-item, .appearance-btn {
+button:not(.swatch-btn), .appearance-btn {
   background: linear-gradient(145deg, rgba(255,255,255,.66), rgba(255,255,255,.26)) !important;
   border: 1px solid rgba(255,255,255,.72) !important;
   box-shadow: 0 5px 16px rgba(30,50,70,.10), inset 0 1px 0 rgba(255,255,255,.92), inset 0 -1px 0 rgba(20,40,60,.06) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(1.35);
-  backdrop-filter: blur(16px) saturate(1.35);
   color: #16181c !important;
 }
-button.primary, button.green, .app-modes button.active[data-mode="proxy"] {
+button.primary, button.green {
   background: linear-gradient(145deg, rgba(139,231,174,.92), rgba(93,194,137,.78)) !important;
   border-color: rgba(255,255,255,.64) !important;
   color: #fff !important;
   box-shadow: 0 6px 18px rgba(62,150,98,.18), inset 0 1px 0 rgba(255,255,255,.55) !important;
 }
-button.diag-bad { background: linear-gradient(145deg, rgba(255,120,110,.95), rgba(240,64,54,.82)) !important; color:#fff !important; }
 button.ghost, button.ghost.small { background: linear-gradient(145deg, rgba(255,255,255,.52), rgba(255,255,255,.20)) !important; color:#1c1c1e !important; }
-button.node { background: linear-gradient(145deg, rgba(255,255,255,.72), rgba(255,255,255,.42)) !important; border-color: rgba(255,255,255,.78) !important; }
-button.node.selected { background: linear-gradient(145deg, rgba(205,244,220,.9), rgba(160,224,184,.62)) !important; border-color:#6fcf97 !important; }
-.app-modes button.active[data-mode="direct"] { background: linear-gradient(145deg, rgba(230,232,235,.9), rgba(200,204,210,.68)) !important; color:#111 !important; }
-.app-modes button.active[data-mode="rule"] { background: linear-gradient(145deg, rgba(255,193,92,.92), rgba(238,155,34,.74)) !important; color:#fff !important; }
-.switch .slider { background: linear-gradient(180deg, rgba(255,255,255,.32), rgba(190,196,203,.52)) !important; border:1px solid rgba(255,255,255,.62); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); box-shadow: inset 0 1px 3px rgba(0,0,0,.12), 0 2px 6px rgba(30,50,70,.08) !important; }
+.switch .slider { background: linear-gradient(180deg, rgba(255,255,255,.32), rgba(190,196,203,.52)) !important; border:1px solid rgba(255,255,255,.62);   box-shadow: inset 0 1px 3px rgba(0,0,0,.12), 0 2px 6px rgba(30,50,70,.08) !important; }
 .switch input:checked + .slider { background: linear-gradient(180deg, rgba(124,225,158,.98), rgba(73,183,119,.82)) !important; border-color: rgba(255,255,255,.58); box-shadow: inset 0 1px 2px rgba(0,0,0,.10), 0 3px 10px rgba(62,150,98,.20) !important; }
 .switch .slider:before { background: linear-gradient(180deg,#ffffff,#eef1f4) !important; box-shadow: 0 2px 6px rgba(20,40,60,.25), inset 0 1px 0 #fff !important; }
-
-
 /* v430 translucent 3D glass buttons */
-button:not(.swatch-btn), .app-modes button, .ua-item, .appearance-btn {
+button:not(.swatch-btn), .appearance-btn {
   background: linear-gradient(160deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.30) 48%, rgba(225,232,238,.38) 100%) !important;
   border: 1px solid rgba(255,255,255,.80) !important;
   box-shadow: 0 9px 20px rgba(20,40,60,.16), 0 3px 0 rgba(185,194,204,.55), inset 0 2px 1px rgba(255,255,255,.95), inset 0 -3px 5px rgba(30,50,70,.08) !important;
   transform: translateY(-1px);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
 }
-button:not(.swatch-btn):active, .app-modes button:active, .ua-item:active, .appearance-btn:active {
+button:not(.swatch-btn):active, .appearance-btn:active {
   transform: translateY(1px);
   box-shadow: 0 4px 10px rgba(20,40,60,.14), 0 1px 0 rgba(185,194,204,.55), inset 0 1px 2px rgba(255,255,255,.62) !important;
 }
-button.primary, button.green, .app-modes button.active[data-mode="proxy"] {
+button.primary, button.green {
   background: linear-gradient(160deg, rgba(146,236,180,.88) 0%, rgba(93,194,137,.72) 55%, rgba(68,160,110,.78) 100%) !important;
   border-color: rgba(255,255,255,.76) !important;
   box-shadow: 0 10px 22px rgba(45,135,85,.22), 0 3px 0 rgba(55,150,96,.55), inset 0 2px 1px rgba(255,255,255,.72), inset 0 -3px 5px rgba(20,80,50,.12) !important;
 }
 .switch .slider { box-shadow: 0 4px 10px rgba(30,50,70,.15), 0 2px 0 rgba(180,188,198,.5), inset 0 2px 3px rgba(255,255,255,.55), inset 0 -2px 3px rgba(30,50,70,.10) !important; }
 .switch .slider:before { box-shadow: 0 3px 7px rgba(20,40,60,.30), inset 0 1px 0 #fff, 0 -2px 3px rgba(0,0,0,.10) !important; }
-
-
 /* v431 softer transparent glass buttons */
-button:not(.swatch-btn), .app-modes button, .ua-item, .appearance-btn {
+button:not(.swatch-btn), .appearance-btn {
   background: linear-gradient(145deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.18) 55%, rgba(225,232,238,.24) 100%) !important;
   border-color: rgba(255,255,255,.62) !important;
   box-shadow: 0 5px 14px rgba(20,40,60,.10), inset 0 1px 0 rgba(255,255,255,.88), inset 0 -1px 0 rgba(20,40,60,.06) !important;
   transform: none !important;
 }
-button:not(.swatch-btn):active, .app-modes button:active, .ua-item:active, .appearance-btn:active {
+button:not(.swatch-btn):active, .appearance-btn:active {
   transform: translateY(1px) !important;
   box-shadow: 0 2px 7px rgba(20,40,60,.10), inset 0 1px 2px rgba(255,255,255,.55) !important;
 }
-button.primary, button.green, .app-modes button.active[data-mode="proxy"] {
+button.primary, button.green {
   background: linear-gradient(145deg, rgba(140,232,176,.82) 0%, rgba(91,192,135,.65) 100%) !important;
   box-shadow: 0 7px 16px rgba(45,135,85,.16), inset 0 1px 0 rgba(255,255,255,.70) !important;
 }
-
-
 /* v432 background layer + active card tab */
 #bgLayer { position:fixed; inset:0; z-index:0; pointer-events:none; background-repeat:no-repeat; }
 #app { position:relative; z-index:1; }
 .card-tabs button.active { background:linear-gradient(145deg, rgba(139,231,174,.95), rgba(85,185,130,.85)) !important; color:#fff !important; border-color:rgba(255,255,255,.75) !important; box-shadow:0 6px 14px rgba(62,150,98,.24), inset 0 1px 0 rgba(255,255,255,.65) !important; }
-
-
 /* v433 button color setting and active highlights */
 :root { --btn-color:#6fcf97; --btn-rgb:111,207,151; }
-button:not(.swatch-btn), .app-modes button, .ua-item, .appearance-btn {
+button:not(.swatch-btn), .appearance-btn {
   background: linear-gradient(145deg, rgba(255,255,255,.55) 0%, rgba(var(--btn-rgb),.10) 55%, rgba(var(--btn-rgb),.22) 100%) !important;
 }
-button.primary, button.green, .app-modes button.active[data-mode="proxy"], .catbtn.active, #nodeSortBtn.active, #nodeTimeoutBtn.active, .card-tabs button.active {
+button.primary, button.green, #nodeSortBtn.active, #nodeTimeoutBtn.active, .card-tabs button.active {
   background: linear-gradient(145deg, rgba(var(--btn-rgb),.92) 0%, rgba(var(--btn-rgb),.72) 100%) !important;
   color:#fff !important;
   border-color:rgba(255,255,255,.72) !important;
 }
 .switch input:checked + .slider { background: linear-gradient(180deg, rgba(var(--btn-rgb),.98), rgba(var(--btn-rgb),.80)) !important; }
-
-
 /* v434 readable text for light button colors */
-button.primary, button.green, .app-modes button.active[data-mode="proxy"], .catbtn.active, #nodeSortBtn.active, #nodeTimeoutBtn.active, .card-tabs button.active {
+button.primary, button.green, #nodeSortBtn.active, #nodeTimeoutBtn.active, .card-tabs button.active {
   color: var(--btn-text, #ffffff) !important;
 }
-
-
 /* v435 card tabs use a fixed distinct active color */
 .card-tabs button.active {
   background: linear-gradient(145deg, #78dda0 0%, #4fb97c 100%) !important;
@@ -533,28 +297,22 @@ button.primary, button.green, .app-modes button.active[data-mode="proxy"], .catb
   border-color: rgba(255,255,255,.8) !important;
   box-shadow: 0 6px 14px rgba(45,135,85,.24), inset 0 1px 0 rgba(255,255,255,.7) !important;
 }
-
-
 /* v436 modal buttons follow main button color */
-.modal-card .ghost, .modal-card .ghost.small, .modal-card button.small:not(.green):not(.catbtn):not(.node) {
+.modal-card .ghost, .modal-card .ghost.small {
   background: linear-gradient(145deg, rgba(var(--btn-rgb),.88) 0%, rgba(var(--btn-rgb),.64) 100%) !important;
   color: var(--btn-text, #fff) !important;
   border-color: rgba(255,255,255,.72) !important;
   box-shadow: 0 7px 16px rgba(20,40,60,.14), inset 0 1px 0 rgba(255,255,255,.75) !important;
 }
-.modal-card .ghost:active, .modal-card button.small:not(.green):not(.catbtn):not(.node):active {
+.modal-card .ghost:active {
   background: linear-gradient(145deg, rgba(var(--btn-rgb),.75), rgba(var(--btn-rgb),.52)) !important;
 }
-
-
 /* v437 glass input fields */
 input[type="text"], input[type="search"], textarea, select {
   background: linear-gradient(145deg, rgba(255,255,255,.68) 0%, rgba(255,255,255,.30) 60%, rgba(235,240,244,.34) 100%) !important;
   border: 1px solid rgba(255,255,255,.82) !important;
   border-radius: 14px !important;
   box-shadow: 0 4px 12px rgba(30,50,70,.08), inset 0 2px 0 rgba(255,255,255,.92), inset 0 -2px 4px rgba(30,50,70,.06) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
   color: #111 !important;
 }
 .modal-card input[type="text"], .modal-card input[type="search"], .modal-card textarea, .modal-card select {
@@ -566,10 +324,8 @@ input[type="text"]:focus, input[type="search"]:focus, textarea:focus, select:foc
   box-shadow: 0 0 0 3px rgba(var(--btn-rgb), .16), inset 0 2px 0 rgba(255,255,255,.92), inset 0 -2px 4px rgba(30,50,70,.06) !important;
   outline: none;
 }
-
-
 /* v438 active toggles use light green; inactive keep glass */
-.catbtn.active, #nodeSortBtn.active, #nodeTimeoutBtn.active, .app-modes button.active[data-mode="proxy"] {
+#nodeSortBtn.active, #nodeTimeoutBtn.active {
   background: linear-gradient(145deg, #8fe7b1 0%, #62c88f 100%) !important;
   color: #fff !important;
   border-color: rgba(255,255,255,.78) !important;
@@ -579,71 +335,49 @@ input[type="text"]:focus, input[type="search"]:focus, textarea:focus, select:foc
   background: linear-gradient(180deg, rgba(143,231,177,.98), rgba(98,200,143,.86)) !important;
   border-color: rgba(255,255,255,.65) !important;
 }
-
-
 /* v439 all cards slightly transparent */
 .card {
   background-color: rgba(255,255,255,.84);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25);
-  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  backdrop-filter: blur(12px) saturate(1.25);
 }
-
-
 /* v440 opacity controls */
 .opacity-row { display:flex; flex-direction:column; gap:8px; padding:10px 0 4px; }
 .opacity-row label { display:flex; align-items:center; gap:8px; margin:0; font-size:12px; color:#111; font-weight:700; }
 .opacity-row input[type=range] { flex:1; accent-color: rgb(var(--btn-rgb)); height:24px; }
 .opacity-row span { min-width:38px; text-align:right; color:#111; font-weight:700; }
 .card { background-color:rgba(255,255,255,var(--card-alpha,.84)); }
-button:not(.swatch-btn), .app-modes button, .ua-item, .appearance-btn {
+button:not(.swatch-btn), .appearance-btn {
   background: linear-gradient(145deg, rgba(255,255,255,var(--btn-alpha,.55)) 0%, rgba(var(--btn-rgb),var(--btn-alpha-soft,.21)) 100%) !important;
 }
-button.primary, button.green, .catbtn.active, #nodeSortBtn.active, #nodeTimeoutBtn.active, .card-tabs button.active, .app-modes button.active[data-mode="proxy"] {
+button.primary, button.green, #nodeSortBtn.active, #nodeTimeoutBtn.active, .card-tabs button.active {
   background: linear-gradient(145deg, rgba(var(--btn-rgb),var(--btn-alpha-strong,.75)) 0%, rgba(var(--btn-rgb),var(--btn-alpha-strong,.75)) 100%) !important;
 }
-
-
 /* v441 modal ghost follows button opacity too */
-.modal-card .ghost, .modal-card .ghost.small, .modal-card button.small:not(.green):not(.catbtn):not(.node) {
+.modal-card .ghost, .modal-card .ghost.small {
   background: linear-gradient(145deg, rgba(var(--btn-rgb),var(--btn-alpha-strong,.75)) 0%, rgba(var(--btn-rgb),var(--btn-alpha,.55)) 100%) !important;
 }
-
-
 /* v442 font opacity */
 #app, #app * { color: rgba(17,17,17,1) !important; }
 #app input::placeholder, #app textarea::placeholder { color: rgba(85,85,85,var(--text-alpha,1)) !important; opacity:1; }
-#app button.primary, #app button.green, #app .catbtn.active, #app #nodeSortBtn.active, #app #nodeTimeoutBtn.active, #app .card-tabs button.active, #app .app-modes button.active[data-mode="proxy"], #app .app-modes button.active[data-mode="rule"], #app .diag-bad { color: rgba(var(--btn-text-rgb,255,255,255),var(--text-alpha,1)) !important; }
-
-
-#app .sub-current-btn, #app .ua-item.active { color: rgba(28,143,69,var(--text-alpha,1)) !important; }
-
-
+#app button.primary, #app button.green, #app #nodeSortBtn.active, #app #nodeTimeoutBtn.active, #app .card-tabs button.active { color: rgba(var(--btn-text-rgb,255,255,255),var(--text-alpha,1)) !important; }
 /* v444 unified blur amount */
-:root { --blur-amount:18px; }
-.card, .modal-card, input[type="text"], input[type="search"], textarea, select, button:not(.swatch-btn), .app-modes button, .ua-item, .appearance-btn, .switch .slider, .diag-panel:not(.diag-ok) {
-  -webkit-backdrop-filter: blur(var(--blur-amount,18px)) saturate(1.3);
-  backdrop-filter: blur(var(--blur-amount,18px)) saturate(1.3);
+:root { --blur-amount:10px; }
+.card, .modal-card, input[type="text"], input[type="search"], textarea, select, button:not(.swatch-btn), .appearance-btn, .switch .slider {
 }
-
-
 /* v445 opacity popup */
 .opacity-card { max-width:420px; }
-
-
 /* v446 modal-specific opacity/blur, 4 equal appearance buttons */
 .appearance-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; align-items:center; }
 .appearance-row .appearance-btn { width:100%; min-width:0; justify-content:center; padding-left:4px; padding-right:4px; font-size:12px; text-align:center; }
 .appearance-row .appearance-btn .swatch { flex:0 0 auto; }
-.modal-card { background-color:rgba(255,255,255,var(--modal-alpha,.72)) !important; -webkit-backdrop-filter:blur(var(--modal-blur,34px)) saturate(1.4) !important; backdrop-filter:blur(var(--modal-blur,34px)) saturate(1.4) !important; }
-.modal-card input[type="text"], .modal-card input[type="search"], .modal-card textarea, .modal-card select, .modal-card button:not(.swatch-btn) { -webkit-backdrop-filter:blur(var(--modal-blur,34px)) saturate(1.35); backdrop-filter:blur(var(--modal-blur,34px)) saturate(1.35); }
+.modal-card { background-color:rgba(255,255,255,var(--modal-alpha,.72)) !important; -webkit-backdrop-filter:blur(var(--modal-blur,16px)) saturate(1.2) !important; backdrop-filter:blur(var(--modal-blur,16px)) saturate(1.2) !important; }
+.modal-card input[type="text"], .modal-card input[type="search"], .modal-card textarea, .modal-card select, .modal-card button:not(.swatch-btn) {   }
 .modal-card button:not(.swatch-btn) { opacity:var(--modal-btn-opacity,1); }
 #app .modal-card, #app .modal-card * { color:rgba(17,17,17,var(--modal-text-alpha,1)) !important; }
 #app .modal-card input::placeholder, #app .modal-card textarea::placeholder { color:rgba(85,85,85,var(--modal-text-alpha,1)) !important; }
-#app .modal-card button.primary, #app .modal-card button.green, #app .modal-card .catbtn.active, #app .modal-card #nodeSortBtn.active, #app .modal-card #nodeTimeoutBtn.active, #app .modal-card .card-tabs button.active, #app .modal-card .app-modes button.active[data-mode="proxy"], #app .modal-card .app-modes button.active[data-mode="rule"], #app .modal-card .diag-bad { color:rgba(var(--btn-text-rgb,255,255,255),var(--modal-text-alpha,1)) !important; }
-#app .modal-card .sub-current-btn, #app .modal-card .ua-item.active { color:rgba(28,143,69,var(--modal-text-alpha,1)) !important; }
+#app .modal-card button.primary, #app .modal-card button.green, #app .modal-card #nodeSortBtn.active, #app .modal-card #nodeTimeoutBtn.active, #app .modal-card .card-tabs button.active { color:rgba(var(--btn-text-rgb,255,255,255),var(--modal-text-alpha,1)) !important; }
 .modal-card .switch input:checked + .slider { background:linear-gradient(180deg,rgba(143,231,177,.98),rgba(98,200,143,.86)) !important; }
-
-
 /* v447 opacity button has matching glass circle */
 .appearance-row { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:8px !important; align-items:center; }
 .appearance-row .appearance-btn { width:100% !important; min-width:0 !important; justify-content:flex-start !important; padding:7px 6px !important; font-size:12px !important; box-sizing:border-box; }
@@ -655,66 +389,37 @@ button.primary, button.green, .catbtn.active, #nodeSortBtn.active, #nodeTimeoutB
   border: 1px solid rgba(255,255,255,.85) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 2px 5px rgba(30,50,70,.12) !important;
 }
-
-
 /* v448 version label */
 .version-foot { margin-top:10px; padding-top:4px; text-align:right; font-size:12px; font-weight:700; color:rgba(17,17,17,var(--text-alpha,1)); letter-spacing:.2px; }
-
-
 /* v449 card tabs final fixed green */
 .card-tabs button.active { background:linear-gradient(145deg,#8fe7b1 0%,#56bf88 100%) !important; color:#fff !important; border-color:rgba(255,255,255,.82) !important; box-shadow:0 6px 14px rgba(45,135,85,.24), inset 0 1px 0 rgba(255,255,255,.72) !important; }
-
-
 /* v5.1 subscription card restart button */
 .sub-restart-btn { flex:0 0 auto; padding:9px 10px !important; font-size:13px !important; }
-
-
 /* v5.3 restart status */
 #app .restart-status { position:fixed; left:50%; bottom:48px; transform:translateX(-50%); z-index:9998; font-size:16px; font-weight:800; color:rgba(17,17,17,var(--text-alpha,1)) !important; text-shadow:0 1px 2px rgba(255,255,255,.95),0 0 10px rgba(255,255,255,.85); pointer-events:none; opacity:1; filter:blur(0); transition:opacity calc(3s * var(--anim-scale, 1)) ease, filter calc(3s * var(--anim-scale, 1)) ease; white-space:nowrap; }
 #app .restart-status.success { color:rgba(21,133,68,var(--text-alpha,1)) !important; }
 #app .restart-status.fade { opacity:0; filter:blur(14px); }
-
-
 /* v5.5 restart status text */
 #app .restart-status.loading { color:rgba(229,115,115,var(--text-alpha,1)) !important; }
-
-
-
 /* v5.9.5 设置项 / 订阅配置导入导出 / 容差弹窗 */
-.row.row4 button { flex:1 1 0; padding:10px 4px; font-size:12px; }
 #opacityModal, #toleranceModal { z-index:9999 !important; }
 .sub-card-body { flex-wrap: wrap; }
-.sub-actions { display:flex; gap:6px; flex:0 0 auto; margin-left:auto; }
-.sub-actions button { flex:0 0 auto; margin:0; }
-.newapp-policy { display:flex; gap:6px; flex:0 0 auto; }
-.newapp-policy button { flex:0 0 auto; }
-.newapp-policy button.active { background:#6fcf97 !important; color:#fff !important; border-color:#6fcf97 !important; }
-.tol-options { display:flex; gap:8px; margin-top:10px; }
-.tol-options .tol-opt { flex:1 1 0; }
-.tol-options .tol-opt.active { background:#6fcf97 !important; color:#fff !important; border-color:#6fcf97 !important; }
-
 /* v5.9.5 流畅优化：去掉逐元素实时背景模糊（卡片/按钮/输入框/开关），仅保留弹窗轻量玻璃；停掉水面位移无限动画，减少每帧重绘 */
-#app .card, #app button:not(.swatch-btn), #app .app-modes button, #app .ua-item,
-#app .appearance-btn, #app .switch .slider, #app input[type="text"], #app input[type="search"],
-#app textarea, #app select, #app .diag-panel, #app .bottom-nav {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+#app .card, #app button:not(.swatch-btn), #app .appearance-btn, #app .switch .slider, #app input[type="text"], #app input[type="search"], #app textarea, #app select {
 }
 #app .modal-card {
   -webkit-backdrop-filter: blur(10px) saturate(1.2) !important;
   backdrop-filter: blur(10px) saturate(1.2) !important;
 }
-#app .modal-card, #app .diag-panel, .modal-card, .diag-panel {
+#app .modal-card, .modal-card {
   animation: none !important;
 }
 #app .card { box-shadow: 0 2px 10px rgba(27,35,48,.05) !important; }
 #bgLayer { will-change: transform; transform: translateZ(0); }
-
 /* ===== v5.9.5：标题版本标签 + 毛玻璃按钮 + 悬浮力度 ===== */
 .edition-tag { font-size:12px; font-weight:700; margin-left:6px; opacity:.55; letter-spacing:0; vertical-align:middle; }
 /* 全部按钮毛玻璃（颜色跟随「按钮颜色」设置 --btn-rgb，含管理订阅） */
-#app button, #app .appearance-btn, #app .catbtn, #app .tol-opt, #app .app-modes button,
-#app .swatch-btn, #app .card-tabs button, #app .ua-item, #app .submanage {
+#app button, #app .appearance-btn, #app .swatch-btn, #app .card-tabs button, #app .submanage {
   background: linear-gradient(160deg, rgba(255,255,255,var(--btn-alpha,.55)), rgba(var(--btn-rgb),calc(var(--btn-alpha,.55) * .4))) !important;
   border: 1px solid rgba(255,255,255,.7) !important;
   transition: transform calc(.3s * var(--anim-scale, 1)) cubic-bezier(.34,1.56,.64,1) !important;
@@ -723,8 +428,7 @@ button.primary, button.green, .catbtn.active, #nodeSortBtn.active, #nodeTimeoutB
   background: linear-gradient(160deg, rgba(var(--btn-rgb),calc(var(--btn-alpha,.55) * 1.2)), rgba(var(--btn-rgb),calc(var(--btn-alpha,.55) * .7))) !important;
 }
 #app button:active { transform: scale(.95) !important; }
-@media (hover:hover) { #app button:hover { transform: scale(1.035) !important; } }
-
+@media (hover:hover) {#app button:hover { transform: scale(1.035) !important; }}
 /* 悬浮力度：4 条滑条 → CSS 变量 */
 :root { --float-text-strength:.3; --float-btn-strength:.3; --float-card-strength:.3; --float-modal-strength:.3; }
 #app .card {
@@ -739,81 +443,40 @@ button.primary, button.green, .catbtn.active, #nodeSortBtn.active, #nodeTimeoutB
 #app h1, #app h2, #app .switch-title, #app #current {
   text-shadow: 0 calc(var(--float-text-strength) * 2px) calc(var(--float-text-strength) * 8px) rgba(0,0,0,calc(var(--float-text-strength) * .30)) !important;
 }
-
-
 /* ---- v5.9.5 续：开关颜色（按钮颜色弹窗里的「开关颜色」页签） ---- */
 #app .switch input:checked + .slider {
   background: linear-gradient(180deg, rgba(var(--switch-rgb,var(--btn-rgb)),.98), rgba(var(--switch-rgb,var(--btn-rgb)),.80)) !important;
 }
-
 /* 测速延迟颜色：0-200 绿 / 201-400 黄 / >400 红 */
-#app .latency.fast { color: #16a34a !important; }
-#app .latency.mid { color: #d9a400 !important; }
-#app .latency.slow { color: #e53935 !important; }
-#app .latency.bad { color: #e53935 !important; }
-
 /* 代理应用 · 直连/代理/规则：未点击跟 UI 走，点击后 代理=浅绿、规则=浅黄（固定色） */
-#app .app-modes button.active[data-mode="proxy"] {
-  background: linear-gradient(160deg, #c3f2d6 0%, #96e3b5 100%) !important;
-  color: #0b3d22 !important;
-  border-color: rgba(255,255,255,.75) !important;
-}
-#app .app-modes button.active[data-mode="rule"] {
-  background: linear-gradient(160deg, #ffeda8 0%, #ffd76b 100%) !important;
-  color: #5a4200 !important;
-  border-color: rgba(255,255,255,.75) !important;
-}
-
 /* ===== v5.9.5 续2：全局透明度 / 开关透明度 / 字体模糊 ===== */
 /* 全局透明度：作用于页头、卡片、弹窗；测速延迟数字(.latency)不受影响 */
 #app > header, #app > section { opacity: var(--text-alpha, 1); }
 #app .modal { opacity: var(--text-alpha, 1); }
 #app #nodeModal { opacity: 1 !important; }
 #app #nodeModal .modal-card > *:not(#nodeList) { opacity: var(--text-alpha, 1); }
-#app #nodeModal #nodeList button.node .node-name { opacity: var(--text-alpha, 1); }
-#app #nodeModal #nodeList button.node .latency { opacity: 1 !important; }
 /* 按钮透明度 → 开关也一起（滑块整体透明度） */
 #app .switch .slider { opacity: var(--btn-alpha, 1) !important; }
-
 /* 测速延迟数字：悬浮高度 150%（= 悬浮文字强度高度的 1.5 倍） */
-#app .latency {
-  text-shadow: 0 calc(var(--float-text-strength) * 3px) calc(var(--float-text-strength) * 12px) rgba(0,0,0,calc(var(--float-text-strength) * .45)) !important;
-}
-
 /* ===== v5.9.5 续3：沉下去 active 状态 ===== */
-#app .tol-options .tol-opt.active,
-#app .newapp-policy button.active {
-  background: rgba(0,0,0,.08) !important;
-  color: #111 !important;
-  border-color: rgba(0,0,0,.16) !important;
-  box-shadow: inset 0 2px 6px rgba(0,0,0,.28), inset 0 -1px 0 rgba(255,255,255,.5) !important;
-  transform: scale(.96) !important;
-}
-
 /* ===== v5.9.5 续4：UI 固定，禁止长按选择/复制文字（输入框除外） ===== */
 #app, #app * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #app input, #app textarea, #app [contenteditable], #app [contenteditable] * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-
 /* 模块动画时长倍率（不涉及系统设置）：默认 1 = 原时长 */
 :root { --anim-scale: 1; }
-
 /* ===== v5.9.5 续5：5 列外观行 + inline 面板 + 动画滑条 + 按钮更饱满 ===== */
 #app .appearance-row { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
-#app .inline-panel { margin-top: 8px; padding: 8px 12px; border-radius: 16px; background: rgba(255,255,255,.35); }
 @keyframes ssqPop { from { opacity: .55; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 #app .modal:not(.hidden) .modal-card { animation: ssqPop calc(.22s * var(--anim-window, 1)) ease-out !important; }
-#app .diag-panel:not(.hidden) { transition-duration: calc(.8s * var(--anim-program, 1)) !important; }
 #app .restart-status { transition: opacity calc(.4s * var(--anim-program, 1)) ease, filter calc(.4s * var(--anim-program, 1)) ease !important; }
 /* 这些按钮更饱满：提高底色不透明度 + 内高光 */
-#app button, #app .appearance-btn, #app .catbtn, #app .tol-opt, #app .app-modes button,
-#app .swatch-btn, #app .card-tabs button, #app .ua-item, #app .submanage {
+#app button, #app .appearance-btn, #app .swatch-btn, #app .card-tabs button, #app .submanage {
   background: linear-gradient(160deg, rgba(255,255,255,calc(.42 + var(--btn-alpha,.55) * .5)), rgba(var(--btn-rgb),calc(.28 + var(--btn-alpha,.55) * .55))) !important;
   box-shadow: 0 calc(var(--float-btn-strength) * 12px) calc(var(--float-btn-strength) * 26px) rgba(20,40,30,calc(var(--float-btn-strength) * .32)), inset 0 1px 0 rgba(255,255,255,.85) !important;
 }
 #app button.primary, #app button.green {
   background: linear-gradient(160deg, rgba(var(--btn-rgb),calc(.55 + var(--btn-alpha,.55) * .45)), rgba(var(--btn-rgb),calc(.42 + var(--btn-alpha,.55) * .35))) !important;
 }
-
 /* 截图里这 6 个按钮 → 「管理订阅」同款玻璃样式（大小不变，不改字号/内边距） */
 #app #subRestartBtn, #app #refreshNodesBtn, #app #injectTgBtn, #app #appBtn, #app #ruleBtn, #app #openSettingsBtn {
   background: linear-gradient(160deg, rgba(255,255,255,calc(.42 + var(--btn-alpha,.55) * .5)), rgba(var(--btn-rgb),calc(.28 + var(--btn-alpha,.55) * .55))) !important;
@@ -821,46 +484,34 @@ button.primary, button.green, .catbtn.active, #nodeSortBtn.active, #nodeTimeoutB
   font-weight: 700 !important;
   color: #111 !important;
 }
-
 /* 关闭动画：与打开一致，受 --anim-window 缩放 */
 @keyframes ssqPopOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.96); } }
 #app .modal.closing .modal-card { animation: ssqPopOut calc(.18s * var(--anim-window, 1)) ease-in forwards !important; }
-
 /* ===== v5.9.5 流畅度优化 ===== */
 /* 弹窗背景模糊降为 6px（原 10px），更省 GPU */
 #app .modal-card { -webkit-backdrop-filter: blur(6px) saturate(1.1) !important; backdrop-filter: blur(6px) saturate(1.1) !important; }
 /* 输入框 / 开关滑块不再做背景模糊 */
 #app .switch .slider, #app input, #app textarea, #app select {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
 }
 html.sys-dark { --bg:#0d1014; --card:#15181d; --card2:#1b2029; --text:#e8f0fb; --muted:#8fa1b8; --line:#2a303a; --accent:#6fcf97; --ok:#6fcf97; --warn:#ffb020; --err:#ff6b6b; }
 html.sys-dark #app, html.sys-dark #app * { color: rgba(232,240,251,var(--text-alpha,1)) !important; }
 html.sys-dark #app input::placeholder, html.sys-dark #app textarea::placeholder { color: rgba(150,165,185,var(--text-alpha,1)) !important; }
-html.sys-dark #app button.primary, html.sys-dark #app button.green, html.sys-dark #app .catbtn.active, html.sys-dark #app #nodeSortBtn.active, html.sys-dark #app #nodeTimeoutBtn.active, html.sys-dark #app .card-tabs button.active, html.sys-dark #app .app-modes button.active[data-mode="proxy"], html.sys-dark #app .app-modes button.active[data-mode="rule"], html.sys-dark #app .diag-bad { color: rgba(var(--btn-text-rgb,255,255,255),var(--text-alpha,1)) !important; }
-html.sys-dark #app .sub-current-btn, html.sys-dark #app .ua-item.active { color: rgba(126,226,168,var(--text-alpha,1)) !important; }
+html.sys-dark #app button.primary, html.sys-dark #app button.green, html.sys-dark #app #nodeSortBtn.active, html.sys-dark #app #nodeTimeoutBtn.active, html.sys-dark #app .card-tabs button.active { color: rgba(var(--btn-text-rgb,255,255,255),var(--text-alpha,1)) !important; }
 html.sys-dark #app .modal-card, html.sys-dark #app .modal-card * { color: rgba(232,240,251,var(--modal-text-alpha,1)) !important; }
 html.sys-dark #app .modal-card input::placeholder, html.sys-dark #app .modal-card textarea::placeholder { color: rgba(150,165,185,var(--modal-text-alpha,1)) !important; }
-html.sys-dark #app .modal-card button.primary, html.sys-dark #app .modal-card button.green, html.sys-dark #app .modal-card .catbtn.active, html.sys-dark #app .modal-card #nodeSortBtn.active, html.sys-dark #app .modal-card #nodeTimeoutBtn.active, html.sys-dark #app .modal-card .card-tabs button.active, html.sys-dark #app .modal-card .app-modes button.active[data-mode="proxy"], html.sys-dark #app .modal-card .app-modes button.active[data-mode="rule"], html.sys-dark #app .modal-card .diag-bad { color: rgba(var(--btn-text-rgb,255,255,255),var(--modal-text-alpha,1)) !important; }
-html.sys-dark #app .modal-card .sub-current-btn, html.sys-dark #app .modal-card .ua-item.active { color: rgba(126,226,168,var(--modal-text-alpha,1)) !important; }
-html.sys-dark #app .latency.fast { color: #7ee2a8 !important; }
-html.sys-dark #app .latency.mid { color: #ffb020 !important; }
-html.sys-dark #app .latency.bad { color: #ff8a80 !important; }
+html.sys-dark #app .modal-card button.primary, html.sys-dark #app .modal-card button.green, html.sys-dark #app .modal-card #nodeSortBtn.active, html.sys-dark #app .modal-card #nodeTimeoutBtn.active, html.sys-dark #app .modal-card .card-tabs button.active { color: rgba(var(--btn-text-rgb,255,255,255),var(--modal-text-alpha,1)) !important; }
 html.sys-dark #app .restart-status.success { color: #7ee2a8 !important; }
 html.sys-dark #app .restart-status.loading { color: #ff9f98 !important; }
-html.sys-dark button:not(.swatch-btn), html.sys-dark .app-modes button, html.sys-dark .ua-item, html.sys-dark .appearance-btn {
+html.sys-dark button:not(.swatch-btn), html.sys-dark .appearance-btn {
   background: linear-gradient(145deg, rgba(44,51,62,var(--btn-alpha,.55)) 0%, rgba(24,28,35,var(--btn-alpha,.55)) 100%) !important;
   border-color: #2c3440 !important;
   box-shadow: 0 5px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06) !important;
 }
-html.sys-dark button.primary, html.sys-dark button.green, html.sys-dark .catbtn.active, html.sys-dark #nodeSortBtn.active, html.sys-dark #nodeTimeoutBtn.active, html.sys-dark .card-tabs button.active, html.sys-dark .app-modes button.active[data-mode="proxy"], html.sys-dark .app-modes button.active[data-mode="rule"] {
+html.sys-dark button.primary, html.sys-dark button.green, html.sys-dark #nodeSortBtn.active, html.sys-dark #nodeTimeoutBtn.active, html.sys-dark .card-tabs button.active {
   background: linear-gradient(145deg, rgba(var(--btn-rgb),.92) 0%, rgba(var(--btn-rgb),.72) 100%) !important;
   border-color: rgba(255,255,255,.35) !important;
 }
 html.sys-dark button.ghost, html.sys-dark button.ghost.small { background: rgba(255,255,255,.08) !important; color: #cfe0f2 !important; }
-html.sys-dark button.node { background: linear-gradient(145deg, rgba(45,52,63,.85), rgba(28,33,41,.85)) !important; border-color: #313a46 !important; }
-html.sys-dark button.node.selected { background: linear-gradient(145deg, rgba(32,73,51,.92), rgba(22,52,37,.9)) !important; border-color: #34c759 !important; }
-html.sys-dark #app .app-modes button.active[data-mode="direct"] { background: linear-gradient(145deg, #4a5464 0%, #3a424f 100%) !important; color: #e8f0fb !important; }
 html.sys-dark input[type="text"], html.sys-dark input[type="search"], html.sys-dark textarea, html.sys-dark select {
   background: linear-gradient(145deg, rgba(30,36,45,.9) 0%, rgba(19,23,29,.92) 100%) !important;
   border-color: #2c3440 !important;
@@ -868,28 +519,21 @@ html.sys-dark input[type="text"], html.sys-dark input[type="search"], html.sys-d
   color: #e8f0fb !important;
 }
 html.sys-dark .modal-card { background-color: rgba(21,24,29,var(--modal-alpha,.72)) !important; }
-html.sys-dark .footer { background: rgba(18,22,28,var(--card-alpha,.84)) !important; border-top-color:#2a303a !important; }
 html.sys-dark .check { color: #cfe0f2 !important; }
 html.sys-dark .opacity-row label, html.sys-dark .opacity-row span { color: #cfe0f2 !important; }
-html.sys-dark .diag-panel { background-color: rgba(21,24,29,.55) !important; }
-html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: rgba(255,255,255,.16) !important; color: #e8f0fb !important; }
-
 /* ===== SSQ热安装 v2.5 自定义组件 ===== */
 #subCard .sub-info h2 { margin-bottom: 4px; }
 #subCard .meta { margin-top: 6px; }
 #nodeCard #current { cursor: pointer; }
 .current .current-sub { color: var(--muted); font-size: 12px; margin-top: 5px; }
 .mod-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-.mod { border: 1px solid var(--line); border-radius: 14px; background: var(--card2); overflow: hidden; }
 .mod-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; cursor: pointer; user-select: none; }
 .mod-head .mtitle { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mod-head .mtitle b { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
 .mod-head .mid { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
 .mod-head .mtags { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 .mod-arrow { display: inline-block; color: var(--muted); font-size: 11px; transition: transform .15s; }
-.mod.open .mod-arrow { transform: rotate(90deg); }
 .mod-body { display: none; padding: 0 10px 10px; border-top: 1px solid var(--line); }
-.mod.open .mod-body { display: block; }
 .mod-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
 .mod-tools button, .snap-actions button { padding: 5px 9px; font-size: 11px; border-radius: 9px; }
 .snap { display: flex; align-items: flex-start; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); }
@@ -908,7 +552,6 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
 .log-pre { white-space: pre-wrap; word-break: break-word; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; max-height: 46vh; overflow: auto; margin: 8px 0 0; }
 .check-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 8px; }
 .mod-body .empty { padding: 6px 0; }
-
 </style>
 </head>
 <body>
@@ -1018,9 +661,9 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
         <label>卡片透明度 <input id="cardOpacity" type="range" min="20" max="100" value="84"><span id="cardOpacityVal">84%</span></label>
         <label>按钮/开关透明度 <input id="btnOpacity" type="range" min="20" max="100" value="55"><span id="btnOpacityVal">55%</span></label>
         <label>全局透明度 <input id="textOpacity" type="range" min="20" max="100" value="100"><span id="textOpacityVal">100%</span></label>
-        <label>卡片模糊程度 <input id="blurAmount" type="range" min="0" max="40" value="18"><span id="blurAmountVal">18px</span></label>
+        <label>卡片模糊程度 <input id="blurAmount" type="range" min="0" max="18" value="10"><span id="blurAmountVal">10px</span></label>
         <label>弹窗透明度 <input id="modalOpacity" type="range" min="20" max="100" value="72"><span id="modalOpacityVal">72%</span></label>
-        <label>全局弹窗模糊 <input id="modalBlur" type="range" min="0" max="60" value="34"><span id="modalBlurVal">34px</span></label>
+        <label>全局弹窗模糊 <input id="modalBlur" type="range" min="0" max="24" value="16"><span id="modalBlurVal">16px</span></label>
         <label>弹窗字体透明度 <input id="modalTextOpacity" type="range" min="20" max="100" value="100"><span id="modalTextOpacityVal">100%</span></label>
         <label>悬浮文字强度 <input id="floatTextStrength" type="range" min="0" max="100" value="30"><span id="floatTextStrengthVal">30%</span></label>
         <label>悬浮按钮强度 <input id="floatBtnStrength" type="range" min="0" max="100" value="30"><span id="floatBtnStrengthVal">30%</span></label>
@@ -1136,7 +779,7 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       </div>
       <div id="updateStatus" class="hint"></div>
       <div id="actionMsg" class="hint"></div>
-      <div id="versionLabel" class="version-foot">SSQ热安装：v2.6</div>
+      <div id="versionLabel" class="version-foot">SSQ热安装：v2.7</div>
     </div>
   </div>
 
@@ -1163,7 +806,7 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
 (function () {
   "use strict";
   var THEME_BG_DEFAULT = "#ffffff", THEME_CARD_DEFAULT = "#ffffff";
-  var themeState = { bg: THEME_BG_DEFAULT, bgImage: "", btnColor: "#6fcf97", cardOpacity: 0.84, btnOpacity: 0.55, textOpacity: 1, blurAmount: 18, modalOpacity: 0.72, modalBtnOpacity: 1, modalBlur: 34, modalTextOpacity: 1, floatTextStrength: 0.3, floatBtnStrength: 0.3, floatCardStrength: 0.3, floatModalStrength: 0.3, switchColor: "", cards: [{ color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }] };
+  var themeState = { bg: THEME_BG_DEFAULT, bgImage: "", btnColor: "#6fcf97", cardOpacity: 0.84, btnOpacity: 0.55, textOpacity: 1, blurAmount: 10, modalOpacity: 0.72, modalBtnOpacity: 1, modalBlur: 16, modalTextOpacity: 1, floatTextStrength: 0.3, floatBtnStrength: 0.3, floatCardStrength: 0.3, floatModalStrength: 0.3, switchColor: "", cards: [{ color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }, { color: THEME_CARD_DEFAULT, image: "" }] };
   var followSystemOn = false;
   try { followSystemOn = localStorage.getItem("ssqFollowSystem") === "1"; } catch (e) { }
   var colorMode = "bg", colorCard = 0, pickerState = null, imageTarget = "", btnColorTarget = "button";
@@ -1211,12 +854,12 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     var ta = Number(t.textOpacity); if (isNaN(ta) || ta < .2 || ta > 1) ta = 1;
     document.documentElement.style.setProperty("--text-alpha", ta);
     if (el("textOpacity")) { el("textOpacity").value = Math.round(ta * 100); el("textOpacityVal").textContent = Math.round(ta * 100) + "%"; }
-    var bl = Number(t.blurAmount); if (isNaN(bl) || bl < 0 || bl > 40) bl = 18;
+    var bl = Number(t.blurAmount); if (isNaN(bl) || bl < 0 || bl > 18) bl = 10;
     document.documentElement.style.setProperty("--blur-amount", bl + "px");
     if (el("blurAmount")) { el("blurAmount").value = Math.round(bl); el("blurAmountVal").textContent = Math.round(bl) + "px"; }
     var mo = Number(t.modalOpacity); if (isNaN(mo) || mo < .2 || mo > 1) mo = .72;
     var mbo = Number(t.modalBtnOpacity); if (isNaN(mbo) || mbo < .2 || mbo > 1) mbo = 1;
-    var mbl = Number(t.modalBlur); if (isNaN(mbl) || mbl < 0 || mbl > 60) mbl = 34;
+    var mbl = Number(t.modalBlur); if (isNaN(mbl) || mbl < 0 || mbl > 24) mbl = 16;
     var mta = Number(t.modalTextOpacity); if (isNaN(mta) || mta < .2 || mta > 1) mta = 1;
     document.documentElement.style.setProperty("--modal-alpha", mo);
     document.documentElement.style.setProperty("--modal-btn-opacity", mbo);
@@ -1290,11 +933,11 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       if (to) themeState.textOpacity = Number(to) || 1;
       var bl = localStorage.getItem("ssqBlurAmount");
       if (bl !== null) themeState.blurAmount = Number(bl);
-      if (isNaN(themeState.blurAmount) || themeState.blurAmount < 0 || themeState.blurAmount > 40) themeState.blurAmount = 18;
+      if (isNaN(themeState.blurAmount) || themeState.blurAmount < 0 || themeState.blurAmount > 18) themeState.blurAmount = 10;
       var mo = localStorage.getItem("ssqModalOpacity"); if (mo) themeState.modalOpacity = Number(mo) || 0.72;
       var mbo = localStorage.getItem("ssqModalBtnOpacity"); if (mbo) themeState.modalBtnOpacity = Number(mbo) || 1;
       var mbl = localStorage.getItem("ssqModalBlur"); if (mbl !== null) themeState.modalBlur = Number(mbl);
-      if (isNaN(themeState.modalBlur) || themeState.modalBlur < 0 || themeState.modalBlur > 60) themeState.modalBlur = 34;
+      if (isNaN(themeState.modalBlur) || themeState.modalBlur < 0 || themeState.modalBlur > 24) themeState.modalBlur = 16;
       var mta = localStorage.getItem("ssqModalTextOpacity"); if (mta) themeState.modalTextOpacity = Number(mta) || 1;
       ["floatTextStrength", "floatBtnStrength", "floatCardStrength", "floatModalStrength"].forEach(function (k) {
         var fv = localStorage.getItem("ssq" + k[0].toUpperCase() + k.slice(1));
@@ -1456,6 +1099,7 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
   try { reloadZygoteOn = localStorage.getItem("ssqReloadZygote") === "1"; } catch (e) { }
   var reloadZygoteChecked = false;
   var statusTimer = null, statusHide = null;
+  var lastPendingText = null, lastSkipText = null, lastOverviewText = null, lastStorageText = null;
 
   function el(id) { return document.getElementById(id); }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -1556,6 +1200,21 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     return kv;
   }
 
+  function parseSections(text) {
+    var secs = {}, cur = "";
+    (text || "").split("\n").forEach(function (line) {
+      if (line.indexOf("@@") === 0) {
+        cur = line.slice(2);
+        secs[cur] = [];
+      } else if (cur) {
+        secs[cur].push(line);
+      }
+    });
+    var out = {};
+    for (var k in secs) out[k] = secs[k].join("\n");
+    return out;
+  }
+
   function fmtTime(epoch) {
     var n = parseInt(epoch, 10);
     if (!n) return "";
@@ -1594,13 +1253,6 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     return txt;
   }
 
-  async function refreshUpdateStatus() {
-    try {
-      var r = await shell("update-status");
-      var txt = (r.out || "").trim();
-      if (el("updateStatus")) el("updateStatus").textContent = updateStatusText(txt);
-    } catch (e) { }
-  }
 
   async function runUpdateCheck(mode) {
     if (updateBusy) return;
@@ -1611,13 +1263,13 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       var r = await shell(manual ? "check-update" : "auto-update");
       if ((r.out || "").trim() !== "ok") throw new Error((r.out || "").trim() || "请求失败");
       var idleCount = 0;
-      for (var i = 0; i < 90; i++) {
+      for (var i = 0; i < 180; i++) {
         await sleep(1000);
         var st = await shell("update-status");
         var txt = (st.out || "").trim();
         if (!txt || txt === "idle") {
           idleCount++;
-          if (idleCount >= 5) break;
+          if (idleCount >= 8) break;
           continue;
         }
         idleCount = 0;
@@ -1675,29 +1327,36 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
   }
 
   function renderPending(text) {
-    var lines = (text || "").split("\n").filter(function (l) { return l.trim(); });
-    pendingCache = lines.map(function (line) {
-      var p = line.split("|");
-      return { id: p[0], skipped: p[1] === "1" };
-    });
-    var items = pendingCache;
-    el("nodeCount").textContent = "（" + items.length + "）";
-    el("nodeModalCount").textContent = "（" + items.length + "）";
-    if (!items.length) {
-      el("nodeList").innerHTML = "";
-      el("nodeEmpty").classList.remove("hidden");
-    } else {
-      el("nodeEmpty").classList.add("hidden");
-      el("nodeList").innerHTML = items.map(function (it) {
-        return '<div class="item"><span class="name">' + escapeHtml(it.id) + (it.skipped ? ' <span class="tag blk">已排除</span>' : '') +
-          '</span><button class="small" data-skip="' + (it.skipped ? "del" : "add") + '" data-id="' + escapeHtml(it.id) + '">' + (it.skipped ? "恢复" : "排除") + '</button></div>';
-      }).join("");
+    text = text || "";
+    if (text !== lastPendingText) {
+      lastPendingText = text;
+      var lines = text.split("\n").filter(function (l) { return l.trim(); });
+      pendingCache = lines.map(function (line) {
+        var p = line.split("|");
+        return { id: p[0], skipped: p[1] === "1" };
+      });
+      var items = pendingCache;
+      el("nodeCount").textContent = "（" + items.length + "）";
+      el("nodeModalCount").textContent = "（" + items.length + "）";
+      if (!items.length) {
+        el("nodeList").innerHTML = "";
+        el("nodeEmpty").classList.remove("hidden");
+      } else {
+        el("nodeEmpty").classList.add("hidden");
+        el("nodeList").innerHTML = items.map(function (it) {
+          return '<div class="item"><span class="name">' + escapeHtml(it.id) + (it.skipped ? ' <span class="tag blk">已排除</span>' : '') +
+            '</span><button class="small" data-skip="' + (it.skipped ? "del" : "add") + '" data-id="' + escapeHtml(it.id) + '">' + (it.skipped ? "恢复" : "排除") + '</button></div>';
+        }).join("");
+      }
     }
     renderCurrent();
   }
 
   function renderSkip(text) {
-    skipCache = (text || "").split("\n").filter(function (l) { return l.trim(); });
+    text = text || "";
+    if (text === lastSkipText) return;
+    lastSkipText = text;
+    skipCache = text.split("\n").filter(function (l) { return l.trim(); });
     if (!skipCache.length) {
       el("skipList").innerHTML = "";
       el("skipEmpty").classList.remove("hidden");
@@ -1710,16 +1369,21 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
   }
 
   function renderStorage(text) {
-    var kv = parseKv(text);
-    var lines = (text || "").split("\n");
+    text = text || "";
+    if (text === lastStorageText) return;
+    lastStorageText = text;
+    var lines = text.split("\n");
     var totalLine = lines.filter(function (x) { return x.indexOf("total|") === 0; })[0] || "";
     storageKb = parseInt(totalLine.split("|")[1], 10) || 0;
-    var limitLine = (text || "").split("\n").filter(function (x) { return x.indexOf("limits|") === 0; })[0] || "";
+    var limitLine = lines.filter(function (x) { return x.indexOf("limits|") === 0; })[0] || "";
     var lp = limitLine.split("|");
     el("storageInfo").textContent = "快照总占用：" + fmtKb(storageKb) + " · 每模块保留 " + (lp[1] || "3") + " 版 · 上限 " + (lp[2] || "200") + " MB";
   }
 
   function renderOverview(text) {
+    text = text || "";
+    if (text === lastOverviewText) return;
+    lastOverviewText = text;
     var mods = [], map = {};
     (text || "").split("\n").forEach(function (line) {
       var p = line.split("|");
@@ -1972,8 +1636,10 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
 
   async function refresh() {
     try {
-      var st = await shell("status");
-      var kv = parseKv(st.out);
+      var r = await shell("page");
+      var sec = parseSections(r.out || "");
+      if (!sec.STATUS) throw new Error("返回数据异常");
+      var kv = parseKv(sec.STATUS);
       statusKv = kv;
       var running = kv.daemon === "1";
       var pill = el("statusPill");
@@ -1982,16 +1648,12 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       el("autoToggle").checked = kv.auto !== "0";
       el("zygoteToggle").checked = kv.zygote === "1";
       el("autoUpdateToggle").checked = kv.autoupdate === "1";
-      el("versionLabel").textContent = "SSQ热安装：v" + (kv.version || "2.6");
+      el("versionLabel").textContent = "SSQ热安装：v" + (kv.version || "2.7");
 
-      var p = await shell("pending");
-      renderPending(p.out);
-      var s = await shell("skip-list");
-      renderSkip(s.out);
-      var ov = await shell("snapshot-overview");
-      renderOverview(ov.out);
-      var sto = await shell("storage");
-      renderStorage(sto.out);
+      renderPending(sec.PENDING || "");
+      renderSkip(sec.SKIP || "");
+      renderOverview(sec.OVERVIEW || "");
+      renderStorage(sec.STORAGE || "");
 
       var meta = (running ? "守护进程运行中" : "守护进程已停止") +
         " · 待生效 " + (kv.pending || "0") + " 个" +
@@ -2001,7 +1663,9 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       el("subMeta").textContent = meta;
 
       if (!el("logModal").classList.contains("hidden")) await loadLog();
-      if (!updateBusy) await refreshUpdateStatus();
+      if (!updateBusy && el("updateStatus")) {
+        el("updateStatus").textContent = updateStatusText(sec.UPDATE || "");
+      }
       if (kv.autoupdate === "1") {
         if (!autoUpdateTriggered) {
           autoUpdateTriggered = true;
@@ -2059,6 +1723,7 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     try {
       var r = await shell("compare '" + selected[0].id + "' '" + selected[0].snap + "' '" + selected[1].snap + "'");
       var kv = parseKv(r.out);
+      if (kv.error) { toast("对比失败：" + kv.error); return; }
       var out = [];
       if (kv.version_a || kv.version_b) out.push("版本：" + (kv.version_a || "?") + " → " + (kv.version_b || "?"));
       if (kv.size_a || kv.size_b) out.push("大小：" + fmtKb(kv.size_a) + " → " + fmtKb(kv.size_b) + "（" + ((parseInt(kv.size_b, 10) || 0) - (parseInt(kv.size_a, 10) || 0)) + " KB）");
@@ -2288,17 +1953,23 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
     el("startBtn").addEventListener("click", async function () {
       try {
         var r = await shell("start");
-        toast("守护进程已启动");
-        setActionMsg("守护进程已启动");
+        if ((r.out || "").trim() === "ok") {
+          toast("守护进程已启动");
+          setActionMsg("守护进程已启动");
+        } else {
+          toast("启动失败，请查看日志");
+          setActionMsg("启动失败，请查看日志");
+        }
         await refresh();
       } catch (e) { toast("启动失败：" + (e && e.message ? e.message : e)); }
     });
     el("stopBtn").addEventListener("click", async function () {
       if (!window.confirm("确定停止热安装守护进程吗？\n停止后新装模块不会自动生效，可在设置中重新启动，或重启手机恢复。")) return;
       try {
-        await shell("stop");
-        toast("守护进程已停止");
-        setActionMsg("守护进程已停止");
+        var r = await shell("stop");
+        var sok = (r.out || "").trim() === "ok";
+        toast(sok ? "守护进程已停止" : "停止失败，请查看日志");
+        setActionMsg(sok ? "守护进程已停止" : "停止失败，请查看日志");
         await refresh();
       } catch (e) { toast("停止失败：" + (e && e.message ? e.message : e)); }
     });
@@ -2360,6 +2031,9 @@ html.sys-dark .toast { background: rgba(18,22,28,.94) !important; border-color: 
       } catch (e) { toast("清空失败"); }
     });
 
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) refresh();
+    });
     refresh();
   }
 

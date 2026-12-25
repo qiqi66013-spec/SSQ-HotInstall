@@ -15,8 +15,12 @@ _write_result() {
 # 防止同时跑多个更新任务（10 分钟视为残留锁）
 _update_lock="$HELPER_DIR/update.lock"
 if ! mkdir "$_update_lock" 2>/dev/null; then
-    _age=$(( $(date +%s) - $("$BB" stat -c %Y "$_update_lock" 2>/dev/null || echo 0) ))
-    if [ "$_age" -lt 600 ]; then
+    _lage=$(( $(date +%s) - $("$BB" stat -c %Y "$_update_lock" 2>/dev/null || echo 0) ))
+    _lpid=$(cat "$_update_lock/pid" 2>/dev/null)
+    if [ -n "$_lpid" ] && kill -0 "$_lpid" 2>/dev/null; then
+        exit 0
+    fi
+    if [ "$_lage" -lt 15 ]; then
         exit 0
     fi
     rm -rf "$_update_lock" 2>/dev/null
@@ -91,12 +95,22 @@ if ! "$BB" wget -q -T 90 -O "$_zip" "$_dlurl" >/dev/null 2>&1 || [ ! -s "$_zip" 
     _write_result "error 下载更新包失败"
     exit 0
 fi
+if "$BB" unzip -l "$_zip" 2>/dev/null | tail -n +4 | grep -Eq '(^|[[:space:]])/|\.\./|/\.\.(/|$)'; then
+    rm -rf "$_zip" 2>/dev/null
+    _write_result "error 更新包含不安全路径"
+    exit 0
+fi
 _tmp="$_dl_dir/unpack.$$"
 rm -rf "$_tmp" 2>/dev/null
 mkdir -p "$_tmp" 2>/dev/null
 if ! "$BB" unzip -o -q "$_zip" -d "$_tmp" >/dev/null 2>&1 || [ ! -f "$_tmp/module.prop" ]; then
     rm -rf "$_tmp" "$_zip" 2>/dev/null
     _write_result "error 更新包解压失败"
+    exit 0
+fi
+if "$BB" find "$_tmp" -type l 2>/dev/null | grep -q .; then
+    rm -rf "$_tmp" "$_zip" 2>/dev/null
+    _write_result "error 更新包含符号链接"
     exit 0
 fi
 _nid=$(module_prop_val "$_tmp" id)
@@ -123,6 +137,9 @@ _inst_ok=1
     cd "$_tmp" || exit 1
     "$BB" find . -type f 2>/dev/null | while IFS= read -r _f; do
         _rel=${_f#./}
+        case "$_rel" in
+            /*|..|../*|*/../*|*/..) exit 1 ;;
+        esac
         _dest="$MODULE_DIR/$_rel"
         mkdir -p "${_dest%/*}" 2>/dev/null || exit 1
         cp -f "$_f" "$_dest.new.$$" 2>/dev/null || exit 1

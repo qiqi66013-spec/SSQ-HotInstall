@@ -11,8 +11,16 @@ METAMODULE_DIR=$ADB_DIR/metamodule
 
 MODULE_ID=hot_install_helper
 MODULE_DIR=$MODULES_DIR/$MODULE_ID
-MODULE_VERSION=$(sed -n 's/^version=//p' "$MODULE_DIR/module.prop" 2>/dev/null | head -n 1 | tr -d '\r')
-[ -n "$MODULE_VERSION" ] || MODULE_VERSION=2.6
+MODULE_VERSION=""
+if [ -f "$MODULE_DIR/module.prop" ]; then
+    while IFS='=' read -r _hi_ver_k _hi_ver_v || [ -n "$_hi_ver_k" ]; do
+        if [ "$_hi_ver_k" = version ]; then
+            MODULE_VERSION=${_hi_ver_v%$'\r'}
+            break
+        fi
+    done < "$MODULE_DIR/module.prop"
+fi
+[ -n "$MODULE_VERSION" ] || MODULE_VERSION=2.7
 HELPER_DIR=${KSU_HELPER_DIR:-$ADB_DIR/hot_install_helper}
 STATE_DIR=$HELPER_DIR/state
 TRASH_DIR=$HELPER_DIR/trash
@@ -49,6 +57,9 @@ SNAP_MAX_MB=200
 SERVICE_TIMEOUT=120
 BOOT_TIMEOUT=180
 RESCUE_FAIL_LIMIT=3
+TRASH_KEEP_SEC=3600
+TRASH_MAX_MB=256
+TRASH_KEEP_COUNT=8
 CRITICAL_MODULES="tgproxy hot_install_helper"
 RESCUE_WHITELIST="tgproxy hot_install_helper"
 SNAPSHOT_BLACKLIST=""
@@ -142,9 +153,12 @@ daemon_running() {
     _dp=$(cat "$PID_FILE" 2>/dev/null)
     [ -n "$_dp" ] || return 1
     kill -0 "$_dp" 2>/dev/null || return 1
-    # 防止 PID 被其它进程复用导致误判守护进程还活着
-    tr '\0' ' ' < "/proc/$_dp/cmdline" 2>/dev/null | grep -q 'daemon.sh' 2>/dev/null || return 1
-    return 0
+    # 防止 PID 被其它进程复用导致误判守护进程还活着（匹配本模块完整路径）
+    _dcmd=$(tr '\0' ' ' < "/proc/$_dp/cmdline" 2>/dev/null)
+    case "$_dcmd" in
+        *"$MODULE_DIR/bin/daemon.sh"*) return 0 ;;
+    esac
+    return 1
 }
 
 # ===== 统一锁管理（hot_apply / reload_worker 共用） =====
@@ -153,7 +167,7 @@ _lock_pid_alive() {
     [ -n "$_lpa_pid" ] && kill -0 "$_lpa_pid" 2>/dev/null || return 1
     _lpa_cmd=$(tr '\0' ' ' < "/proc/$_lpa_pid/cmdline" 2>/dev/null)
     case "$_lpa_cmd" in
-        *hot_apply.sh*|*reload_worker.sh*|*update_worker.sh*) return 0 ;;
+        *webui.sh*|*hot_apply.sh*|*reload_worker.sh*|*update_worker.sh*) return 0 ;;
     esac
     return 1
 }
@@ -226,7 +240,7 @@ update_lock_active() {
         esac
     fi
     _uact_age=$(( $(date +%s) - $("$BB" stat -c %Y "$HELPER_DIR/update.lock" 2>/dev/null || echo 0) ))
-    if [ "$_uact_age" -lt 600 ]; then
+    if [ "$_uact_age" -lt 15 ]; then
         return 0
     fi
     rm -rf "$HELPER_DIR/update.lock" 2>/dev/null
@@ -235,7 +249,13 @@ update_lock_active() {
 
 module_prop_val() {
     [ -f "$1/module.prop" ] || return 0
-    grep "^$2=" "$1/module.prop" 2>/dev/null | head -n 1 | cut -d= -f2- | tr -d '\r'
+    _mpv_key=$2
+    while IFS='=' read -r _mpv_k _mpv_v || [ -n "$_mpv_k" ]; do
+        if [ "$_mpv_k" = "$_mpv_key" ]; then
+            printf '%s' "${_mpv_v%$'\r'}"
+            return 0
+        fi
+    done < "$1/module.prop"
 }
 
 # 统计待生效模块数并写入状态文件（WebUI / action.sh 读取），只做轻量操作
@@ -254,38 +274,50 @@ refresh_status() {
     [ -f "$AUTO_ZYGOTE_FILE" ] && _zyg=1
     _au=0
     [ -f "$AUTO_UPDATE_FILE" ] && _au=1
-    _bs=$(sed -n 's/^state=//p' "$BOOT_STATE" 2>/dev/null | head -n 1)
-    [ -z "$_bs" ] && _bs=ok
+    _bs=""
+    if [ -f "$BOOT_STATE" ]; then
+        while IFS='=' read -r _rsk _rsv; do
+            if [ "$_rsk" = state ]; then _bs=$_rsv; break; fi
+        done < "$BOOT_STATE"
+    fi
+    [ -n "$_bs" ] || _bs=ok
     _vc=0
     for _vf in "$VERIFY_DIR"/*; do
         [ -f "$_vf" ] && _vc=$((_vc + 1))
     done
     _lc=""
     if [ -f "$PENDING_BOOT" ]; then
-        _lc=$(tail -n 1 "$PENDING_BOOT" 2>/dev/null | cut -d'|' -f1)
+        _lcline=""
+        while IFS= read -r _pbline; do _lcline=$_pbline; done < "$PENDING_BOOT"
+        _lc=${_lcline%%|*}
     fi
     _rfail=0
     _rres=ok
     if [ -f "$RESCUE_STATE" ]; then
-        _rfail=$(sed -n 's/^fail_streak=//p' "$RESCUE_STATE" 2>/dev/null | head -n 1)
+        while IFS='=' read -r _rck _rcv; do
+            case "$_rck" in
+                fail_streak) _rfail=$_rcv ;;
+                last_result) _rres=$_rcv ;;
+            esac
+        done < "$RESCUE_STATE"
         case "$_rfail" in ''|*[!0-9]*) _rfail=0 ;; esac
-        _rres=$(sed -n 's/^last_result=//p' "$RESCUE_STATE" 2>/dev/null | head -n 1)
         [ -n "$_rres" ] || _rres=ok
     fi
-    {
-        echo "version=$MODULE_VERSION"
-        echo "daemon=$_dr"
-        echo "pending=$_pending"
-        echo "auto=$_auto"
-        echo "zygote=$_zyg"
-        echo "autoupdate=$_au"
-        echo "boot=$_bs"
-        echo "verify=$_vc"
-        echo "last_changed=$_lc"
-        echo "rescue_fail=$_rfail"
-        echo "rescue_result=$_rres"
-        echo "updated=$(date +%s)"
-    } > "$STATUS_FILE" 2>/dev/null
+    _new="version=$MODULE_VERSION
+daemon=$_dr
+pending=$_pending
+auto=$_auto
+zygote=$_zyg
+autoupdate=$_au
+boot=$_bs
+verify=$_vc
+last_changed=$_lc
+rescue_fail=$_rfail
+rescue_result=$_rres"
+    _old=$(cat "$STATUS_FILE" 2>/dev/null)
+    if [ "$_old" != "$_new" ]; then
+        printf '%s\n' "$_new" > "$STATUS_FILE" 2>/dev/null
+    fi
 }
 
 # 发一条系统通知（失败静默，不影响热安装）
@@ -299,13 +331,76 @@ notify() {
 # 清理 7 天前挪走的旧模块目录
 cleanup_trash() {
     _nowc=$(date +%s)
+    _tkeep=$TRASH_KEEP_COUNT
+    _tmaxmb=$TRASH_MAX_MB
+    _tsec=$TRASH_KEEP_SEC
+    case "$_tkeep" in ''|*[!0-9]*|0) _tkeep=8 ;; esac
+    case "$_tmaxmb" in ''|*[!0-9]*|0) _tmaxmb=256 ;; esac
+    case "$_tsec" in ''|*[!0-9]*|0) _tsec=3600 ;; esac
+    _tmax=$((_tmaxmb * 1024))
+    # 先删超过保留时间的旧版本目录
     for _td in "$TRASH_DIR"/*; do
         [ -d "$_td" ] || continue
         _tm=$("$BB" stat -c %Y "$_td" 2>/dev/null)
         case "$_tm" in ''|*[!0-9]*) continue ;; esac
-        if [ $((_nowc - _tm)) -gt 604800 ]; then
+        if [ $((_nowc - _tm)) -gt "$_tsec" ]; then
             rm -rf "$_td" 2>/dev/null
         fi
+    done
+    # 再限制数量与总占用，避免高频更新把旧模块副本堆到几个 GB
+    _tcnt=0
+    _tsum=0
+    for _tn in $(ls -1t "$TRASH_DIR" 2>/dev/null); do
+        _td="$TRASH_DIR/$_tn"
+        [ -d "$_td" ] || continue
+        _tcnt=$((_tcnt + 1))
+        if [ "$_tcnt" -gt "$_tkeep" ]; then
+            rm -rf "$_td" 2>/dev/null
+            continue
+        fi
+        _tsz=$(dir_kb "$_td")
+        case "$_tsz" in ''|*[!0-9]*) _tsz=0 ;; esac
+        _tsum=$((_tsum + _tsz))
+        if [ "$_tsum" -gt "$_tmax" ]; then
+            rm -rf "$_td" 2>/dev/null
+        fi
+    done
+    # 清理已不存在模块的快照/属性记录/跳过/验证记录，避免卸载后残留
+    for _smd in "$SNAP_ROOT"/*; do
+        [ -d "$_smd" ] || continue
+        _sid=${_smd##*/}
+        [ "$_sid" = "$MODULE_ID" ] && continue
+        [ -d "$MODULES_DIR/$_sid" ] || rm -rf "$_smd" 2>/dev/null
+    done
+    for _spd in "$PROPS_DIR"/*; do
+        [ -d "$_spd" ] || continue
+        _sid=${_spd##*/}
+        [ -d "$MODULES_DIR/$_sid" ] || rm -rf "$_spd" 2>/dev/null
+    done
+    for _sf in "$SKIP_DIR"/* "$VERIFY_DIR"/*; do
+        [ -e "$_sf" ] || continue
+        _sid=${_sf##*/}
+        [ -d "$MODULES_DIR/$_sid" ] || rm -rf "$_sf" 2>/dev/null
+    done
+    # 清理下载/解包/导入等临时文件和超过 1 天的状态文件
+    for _td in "$HELPER_DIR/update"/* "$HELPER_DIR/tmp"/*; do
+        [ -e "$_td" ] || continue
+        _tm=$("$BB" stat -c %Y "$_td" 2>/dev/null)
+        case "$_tm" in ''|*[!0-9]*) continue ;; esac
+        [ $((_nowc - _tm)) -gt 3600 ] && rm -rf "$_td" 2>/dev/null
+    done
+    for _sf in "$STATE_DIR"/*; do
+        [ -e "$_sf" ] || continue
+        _tm=$("$BB" stat -c %Y "$_sf" 2>/dev/null)
+        case "$_tm" in ''|*[!0-9]*) continue ;; esac
+        [ $((_nowc - _tm)) -gt 86400 ] && rm -rf "$_sf" 2>/dev/null
+    done
+    # 错误日志最多保留 7 天
+    for _ef in "$ERROR_DIR"/*; do
+        [ -f "$_ef" ] || continue
+        _tm=$("$BB" stat -c %Y "$_ef" 2>/dev/null)
+        case "$_tm" in ''|*[!0-9]*) continue ;; esac
+        [ $((_nowc - _tm)) -gt 604800 ] && rm -f "$_ef" 2>/dev/null
     done
 }
 
@@ -365,7 +460,7 @@ run_module_stage() {
         elif [ -n "$_msrc" ]; then
             # 记录 service.sh 退出码与包装进程 PID，供 verify_tick 精准校验
             rm -f "$_msrc" "$_mspid" 2>/dev/null
-            "$BB" setsid "$BB" sh -c 'sh "$1" </dev/null >>"$2" 2>&1; echo $? > "$3"' sh "$_msf" "$LOG_FILE" "$_msrc" >/dev/null 2>&1 &
+            "$BB" setsid "$BB" sh -c 'sh "$1" </dev/null >>"$2" 2>&1; _rc=$?; _tmp="$3.tmp.$$"; printf "%s\n" "$_rc" > "$_tmp" && mv -f "$_tmp" "$3"' sh "$_msf" "$LOG_FILE" "$_msrc" >/dev/null 2>&1 &
             [ -n "$_mspid" ] && echo $! > "$_mspid" 2>/dev/null
         else
             "$BB" setsid "$BB" sh "$_msf" </dev/null >>"$LOG_FILE" 2>&1 &
@@ -387,11 +482,13 @@ prop_other_value() {
         [ -f "$_pov_d/disable" ] && continue
         [ -f "$_pov_d/remove" ] && continue
         [ -f "$_pov_d/system.prop" ] || continue
-        _pov_line=$(sed 's/\r$//' "$_pov_d/system.prop" 2>/dev/null | awk -v k="$_pov_key" 'index($0, k "=") == 1 { print; exit }')
-        if [ -n "$_pov_line" ]; then
-            printf '%s' "${_pov_line#*=}"
-            return 0
-        fi
+        while IFS='=' read -r _pov_k _pov_v || [ -n "$_pov_k" ]; do
+            _pov_k=${_pov_k%$'\r'}
+            if [ "$_pov_k" = "$_pov_key" ]; then
+                printf '%s' "${_pov_v%$'\r'}"
+                return 0
+            fi
+        done < "$_pov_d/system.prop"
     done
     return 1
 }
@@ -538,14 +635,18 @@ dir_kb() {
 }
 
 snapshot_checksum() {
-    ( cd "$1" 2>/dev/null && "$BB" find . -type f 2>/dev/null | "$BB" sort | while IFS= read -r _cf; do
-        "$BB" sha256sum "$_cf" 2>/dev/null
-      done | "$BB" sha256sum | cut -d' ' -f1 )
+    ( cd "$1" 2>/dev/null && "$BB" find . -type f -print0 2>/dev/null | "$BB" sort -z 2>/dev/null | "$BB" xargs -0 -r "$BB" sha256sum 2>/dev/null | "$BB" sha256sum | cut -d' ' -f1 )
 }
 
 snapshot_meta_field() {
     [ -f "$1/meta" ] || return 0
-    sed -n "s/^$2=//p" "$1/meta" 2>/dev/null | head -n 1
+    _smf_key=$2
+    while IFS='=' read -r _smf_k _smf_v || [ -n "$_smf_k" ]; do
+        if [ "$_smf_k" = "$_smf_key" ]; then
+            printf '%s' "${_smf_v%$'\r'}"
+            return 0
+        fi
+    done < "$1/meta"
 }
 
 # 模块写过的 system.prop 键（按行排序去重）
@@ -593,14 +694,7 @@ snapshot_system_files() {
 }
 
 snapshot_total_kb() {
-    _stk=0
-    for _smd in "$SNAP_ROOT"/*/*; do
-        [ -d "$_smd/module" ] || continue
-        _ssz=$(dir_kb "$_smd/module")
-        case "$_ssz" in ''|*[!0-9]*) _ssz=0 ;; esac
-        _stk=$((_stk + _ssz))
-    done
-    echo "$_stk"
+    "$BB" du -sk "$SNAP_ROOT"/*/*/module 2>/dev/null | awk '{s += $1} END {print s + 0}'
 }
 
 snapshot_prune() {
@@ -609,8 +703,11 @@ snapshot_prune() {
     for _pmd in "$SNAP_ROOT"/*; do
         [ -d "$_pmd" ] || continue
         _pcount=0
-        for _psd in $(ls -1 "$_pmd" 2>/dev/null | "$BB" sort -r); do
+        for _psd in $(ls -1r "$_pmd" 2>/dev/null); do
             [ -d "$_pmd/$_psd" ] || continue
+            if [ -n "${SNAPSHOT_PROTECT:-}" ] && [ "$_pmd/$_psd" = "$SNAPSHOT_PROTECT" ]; then
+                continue
+            fi
             _pcount=$((_pcount + 1))
             [ "$_pcount" -le "$_skeep" ] && continue
             [ -f "$_pmd/$_psd/locked" ] && continue
@@ -627,6 +724,9 @@ snapshot_prune() {
         for _omd in "$SNAP_ROOT"/*/*; do
             [ -d "$_omd/module" ] || continue
             [ -f "$_omd/locked" ] && continue
+            if [ -n "${SNAPSHOT_PROTECT:-}" ] && [ "$_omd" = "$SNAPSHOT_PROTECT" ]; then
+                continue
+            fi
             _ot=$(snapshot_meta_field "$_omd" created)
             case "$_ot" in ''|*[!0-9]*) _ot=0 ;; esac
             if [ -z "$_oldest" ] || [ "$_ot" -lt "$_oldtime" ]; then
@@ -792,8 +892,18 @@ rollback_module() {
     fi
 
     # 回滚前也保存当前版本，防止回滚后还想退回
+    # 同时保护要回滚到的快照，避免这次新建快照触发清理时把目标快照删掉
     if [ -d "$_rlive" ]; then
+        _rprev_protect=${SNAPSHOT_PROTECT:-}
+        SNAPSHOT_PROTECT="$SNAP_ROOT/$_rid/$_rsnap"
+        export SNAPSHOT_PROTECT
         snapshot_create "$_rid" "$_rlive" "pre-rollback" 1 "pre-rollback" >/dev/null 2>&1 || true
+        if [ -n "$_rprev_protect" ]; then
+            SNAPSHOT_PROTECT=$_rprev_protect
+            export SNAPSHOT_PROTECT
+        else
+            unset SNAPSHOT_PROTECT
+        fi
     fi
 
     if [ "$_rdelete_extra" = "0" ] && [ -d "$_rlive" ]; then
@@ -875,12 +985,6 @@ hot_uninstall_module() {
 
     say "卸载模块：$_ruid"
 
-    # 卸载前先保存一份快照，误删时可以回滚
-    if [ -d "$_rulive" ]; then
-        _rusnap=$(snapshot_create "$_ruid" "$_rulive" "卸载前" 1 "auto" 2>/dev/null)
-        [ -n "$_rusnap" ] && say "  卸载前快照：$_rusnap"
-    fi
-
     # 先执行元模块的 metauninstall.sh（与 KernelSU 开机清理顺序一致）
     if [ -f "$METAMODULE_DIR/metauninstall.sh" ] && [ ! -f "$METAMODULE_DIR/disable" ]; then
         say "  执行元模块 metauninstall.sh"
@@ -908,14 +1012,14 @@ hot_uninstall_module() {
 
     # 删除模块目录与相关状态，管理器刷新后不再显示该模块
     rm -rf "$_rulive" "$_rustaged" 2>/dev/null
-    rm -rf "$PROPS_DIR/$_ruid" "$STATE_DIR/$_ruid.fail" "$STATE_DIR/$_ruid.result" \
-        "$SKIP_DIR/$_ruid" "$VERIFY_DIR/$_ruid" 2>/dev/null
+    rm -rf "$PROPS_DIR/$_ruid" "$SNAP_ROOT/$_ruid" "$STATE_DIR/$_ruid.fail" "$STATE_DIR/$_ruid.result" \
+        "$STATE_DIR/$_ruid.svcrc" "$STATE_DIR/$_ruid.svcpid" "$SKIP_DIR/$_ruid" "$VERIFY_DIR/$_ruid" 2>/dev/null
     if [ -f "$PENDING_BOOT" ]; then
-        grep -v "^${_ruid}|" "$PENDING_BOOT" > "$PENDING_BOOT.tmp.$$" 2>/dev/null
+        awk -v p="${_ruid}|" 'index($0, p) != 1' "$PENDING_BOOT" > "$PENDING_BOOT.tmp.$$" 2>/dev/null
         mv -f "$PENDING_BOOT.tmp.$$" "$PENDING_BOOT" 2>/dev/null
     fi
     if [ -f "$LAST_GOOD" ]; then
-        grep -v "^${_ruid}|" "$LAST_GOOD" > "$LAST_GOOD.tmp.$$" 2>/dev/null
+        awk -v p="${_ruid}|" 'index($0, p) != 1' "$LAST_GOOD" > "$LAST_GOOD.tmp.$$" 2>/dev/null
         mv -f "$LAST_GOOD.tmp.$$" "$LAST_GOOD" 2>/dev/null
     fi
     if [ "$_ru_part" = "1" ] && [ ! -f "$NO_MOUNT_FILE" ] && [ -f "$METAMODULE_DIR/metamount.sh" ]; then
@@ -975,6 +1079,7 @@ reload_all_modules() {
         if [ -f "$_rd/sepolicy.rule" ]; then
             "$KSUD" sepolicy apply "$_rd/sepolicy.rule" >>"$LOG_FILE" 2>&1 ||                 say "  ! sepolicy.rule 加载失败"
         fi
+        restore_removed_props "$_rd" "$_rid"
         load_props "$_rd" "$_rid"
         run_module_stage "$_rd" post-mount wait
         run_module_stage "$_rd" service bg
@@ -1004,15 +1109,13 @@ reload_all_modules() {
         fi
     fi
 
-    if [ "$_rz_zyg" = "1" ]; then
-        if [ "$_rz_force" = "zygote" ] || [ -f "$AUTO_ZYGOTE_FILE" ]; then
-            say "=== 自动重启 Zygote（应用界面会短暂重启） ==="
-            reload_state_write done "$_rz_count" "$_rz_total" "" "正在重启 Zygote"
-            notify "正在重启 Zygote，使注入类模块重新生效"
-            /system/bin/setprop ctl.restart zygote >>"$LOG_FILE" 2>&1 ||                 "$KSUD" resetprop ctl.restart zygote >>"$LOG_FILE" 2>&1 ||                 say "  ! 重启 Zygote 失败，请手动重启"
-        else
-            say "存在需要 Zygote 注入的模块；未开启自动重启 Zygote，注入类模块需重启 Zygote 后生效"
-        fi
+    if [ "$_rz_force" = "zygote" ] || { [ "$_rz_zyg" = "1" ] && [ -f "$AUTO_ZYGOTE_FILE" ]; }; then
+        say "=== 自动重启 Zygote（应用界面会短暂重启） ==="
+        reload_state_write done "$_rz_count" "$_rz_total" "" "正在重启 Zygote"
+        notify "正在重启 Zygote，使注入类模块重新生效"
+        /system/bin/setprop ctl.restart zygote >>"$LOG_FILE" 2>&1 ||                 "$KSUD" resetprop ctl.restart zygote >>"$LOG_FILE" 2>&1 ||                 say "  ! 重启 Zygote 失败，请手动重启"
+    elif [ "$_rz_zyg" = "1" ]; then
+        say "存在需要 Zygote 注入的模块；未开启自动重启 Zygote，注入类模块需重启 Zygote 后生效"
     fi
 
     refresh_status
@@ -1037,6 +1140,7 @@ arm_verify() {
 
 verify_tick() {
     [ -d "$VERIFY_DIR" ] || return 0
+    lock_active >/dev/null 2>&1 && return 0
     _vnow=$(date +%s)
     _vboot=$(read_boot_id 2>/dev/null)
     for _vf in "$VERIFY_DIR"/*; do
@@ -1066,7 +1170,7 @@ verify_tick() {
             continue
         fi
         _vfail=""
-        if [ -f "$_vrcfile" ]; then
+        if [ -s "$_vrcfile" ]; then
             _vrc=$(cat "$_vrcfile" 2>/dev/null)
             case "$_vrc" in ''|*[!0-9]*) _vrc=1 ;; esac
             if [ "$_vrc" = "0" ]; then
@@ -1307,6 +1411,7 @@ boot_init() {
 
 boot_tick() {
     [ "$(boot_get state)" = "waiting" ] || return 0
+    lock_active >/dev/null 2>&1 && return 0
     _bnow=$(date +%s)
     if [ "$(getprop sys.boot_completed 2>/dev/null)" = "1" ]; then
         write_boot_state ok "$(boot_get boot_id)" "$(boot_get started)" "$_bnow"
@@ -1321,26 +1426,30 @@ boot_tick() {
     _curfail=$(rescue_state_get fail_streak)
     case "$_curfail" in ''|*[!0-9]*) _curfail=0 ;; esac
     rescue_state_write "$_curfail" failed
-    _blast=$(tail -n 1 "$PENDING_BOOT" 2>/dev/null)
-    _lbid=${_blast%%|*}
-    _lbsnap=${_blast#*|}
-    [ "$_lbsnap" = "$_blast" ] && _lbsnap=""
-    if [ -n "$_lbid" ] && [ -d "$MODULES_DIR/$_lbid" ]; then
-        if is_critical "$_lbid"; then
-            logonly "开机超时，最近变更模块 $_lbid 是关键模块，已跳过自动回滚"
-            notify "开机超时；关键模块 $_lbid 未自动回滚，请手动检查并重启"
-        elif [ -n "$_lbsnap" ] && [ -f "$SNAP_ROOT/$_lbid/$_lbsnap/meta" ] && \
-             rollback_module "$_lbid" "$_lbsnap" auto >/dev/null 2>&1; then
-            logonly "开机超时，已回滚最近变更模块 $_lbid 到快照 $_lbsnap"
-            record_error "$_lbid" "开机超时，已自动回滚到 $_lbsnap"
-            notify "开机超时，已回滚模块 $_lbid，请重启手机"
-        else
-            : > "$MODULES_DIR/$_lbid/disable"
-            logonly "开机超时且无可用快照，已禁用 $_lbid"
-            record_error "$_lbid" "开机超时且无可用快照，已禁用"
-            notify "开机超时，已禁用模块 $_lbid，请重启手机"
-        fi
-    else
+    _bhandled=0
+    if [ -f "$PENDING_BOOT" ]; then
+        while IFS='|' read -r _lbid _lbsnap; do
+            [ -n "$_lbid" ] || continue
+            valid_id "$_lbid" || continue
+            [ -d "$MODULES_DIR/$_lbid" ] || continue
+            _bhandled=$((_bhandled + 1))
+            if is_critical "$_lbid"; then
+                logonly "开机超时，变更模块 $_lbid 是关键模块，已跳过自动回滚"
+                notify "开机超时；关键模块 $_lbid 未自动回滚，请手动检查并重启"
+            elif [ -n "$_lbsnap" ] && [ -f "$SNAP_ROOT/$_lbid/$_lbsnap/meta" ] && \
+                 rollback_module "$_lbid" "$_lbsnap" auto >/dev/null 2>&1; then
+                logonly "开机超时，已回滚最近变更模块 $_lbid 到快照 $_lbsnap"
+                record_error "$_lbid" "开机超时，已自动回滚到 $_lbsnap"
+                notify "开机超时，已回滚模块 $_lbid，请重启手机"
+            else
+                : > "$MODULES_DIR/$_lbid/disable"
+                logonly "开机超时且无可用快照，已禁用 $_lbid"
+                record_error "$_lbid" "开机超时且无可用快照，已禁用"
+                notify "开机超时，已禁用模块 $_lbid，请重启手机"
+            fi
+        done < "$PENDING_BOOT"
+    fi
+    if [ "$_bhandled" = "0" ]; then
         logonly "开机超时，没有可回滚的最近变更模块"
         notify "开机超时，未找到可回滚的模块"
     fi
@@ -1366,8 +1475,11 @@ _pack_export() {
     [ -s "$_pfile" ] || return 1
     _pweb="$MODULE_DIR/webroot/export/$_pbase.$_pext"
     if ! cp -f "$_pfile" "$_pweb" 2>/dev/null; then
+        rm -f "$_pfile" 2>/dev/null
         return 1
     fi
+    _psize=$(dir_kb "$_pweb")
+    rm -f "$_pfile" 2>/dev/null
     chmod 644 "$_pweb" 2>/dev/null
     _pn=0
     for _po in $(ls -1t "$MODULE_DIR/webroot/export" 2>/dev/null); do
@@ -1377,7 +1489,7 @@ _pack_export() {
     echo "url=export/$_pbase.$_pext"
     echo "name=$_pbase.$_pext"
     echo "file=$_pweb"
-    echo "size_kb=$(dir_kb "$_pfile")"
+    echo "size_kb=$_psize"
     return 0
 }
 
