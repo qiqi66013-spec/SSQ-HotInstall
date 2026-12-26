@@ -20,7 +20,7 @@ if [ -f "$MODULE_DIR/module.prop" ]; then
         fi
     done < "$MODULE_DIR/module.prop"
 fi
-[ -n "$MODULE_VERSION" ] || MODULE_VERSION=2.8
+[ -n "$MODULE_VERSION" ] || MODULE_VERSION=2.8.1
 HELPER_DIR=${KSU_HELPER_DIR:-$ADB_DIR/hot_install_helper}
 STATE_DIR=$HELPER_DIR/state
 TRASH_DIR=$HELPER_DIR/trash

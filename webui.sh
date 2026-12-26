@@ -199,6 +199,7 @@ case "$cmd" in
         echo "@@UPDATE"
         if [ -f "$UPDATE_RESULT" ]; then
             cat "$UPDATE_RESULT" 2>/dev/null
+            echo
         else
             echo "idle"
         fi
@@ -461,6 +462,10 @@ case "$cmd" in
         [ -f "$META_ZIP" ] || { echo "error=bundle_missing"; exit 1; }
         if [ -f "$METAMODULE_DIR/metamount.sh" ]; then
             echo "ok"
+            exit 0
+        fi
+        if [ -d "$UPDATE_DIR/meta-overlayfs" ] || [ -d "$MODULES_DIR/meta-overlayfs" ]; then
+            echo "installed_pending"
             exit 0
         fi
         for _md in "$MODULES_DIR"/* "$UPDATE_DIR"/*; do
