@@ -20,7 +20,7 @@ if [ -f "$MODULE_DIR/module.prop" ]; then
         fi
     done < "$MODULE_DIR/module.prop"
 fi
-[ -n "$MODULE_VERSION" ] || MODULE_VERSION=2.7
+[ -n "$MODULE_VERSION" ] || MODULE_VERSION=2.8
 HELPER_DIR=${KSU_HELPER_DIR:-$ADB_DIR/hot_install_helper}
 STATE_DIR=$HELPER_DIR/state
 TRASH_DIR=$HELPER_DIR/trash
@@ -50,6 +50,9 @@ AUTO_ZYGOTE_FILE=$MODULE_DIR/auto_zygote
 NO_MOUNT_FILE=$MODULE_DIR/no_mount_system
 AUTO_UPDATE_FILE=$MODULE_DIR/auto_update
 UPDATE_RESULT=$HELPER_DIR/update.result
+LSP_DIR=$HELPER_DIR/lsp
+LSP_TARGETS_FILE=$HELPER_DIR/lsp_targets.conf
+META_ZIP=$MODULE_DIR/bin/meta-overlayfs.zip
 
 # 可在 $HELPER_DIR/config 中覆盖这些默认值
 SNAP_KEEP=3
@@ -65,7 +68,7 @@ RESCUE_WHITELIST="tgproxy hot_install_helper"
 SNAPSHOT_BLACKLIST=""
 [ -f "$HELPER_DIR/config" ] && . "$HELPER_DIR/config"
 
-mkdir -p "$HELPER_DIR" "$STATE_DIR" "$TRASH_DIR" "$SKIP_DIR" "$PROPS_DIR" "$SNAP_ROOT" "$VERIFY_DIR" "$ERROR_DIR" "$EXPORT_DIR" 2>/dev/null
+mkdir -p "$HELPER_DIR" "$STATE_DIR" "$TRASH_DIR" "$SKIP_DIR" "$PROPS_DIR" "$SNAP_ROOT" "$VERIFY_DIR" "$ERROR_DIR" "$EXPORT_DIR" "$LSP_DIR" 2>/dev/null
 
 # 只写日志、不输出到标准输出（供 WebUI/后台内部逻辑用）
 logonly() {
@@ -264,6 +267,7 @@ refresh_status() {
     for _sd in "$UPDATE_DIR"/*; do
         [ -d "$_sd" ] || continue
         [ "${_sd##*/}" = "$MODULE_ID" ] && continue
+        is_metamodule_dir "$_sd" && continue
         _pending=$((_pending + 1))
     done
     _dr=0
@@ -303,6 +307,12 @@ refresh_status() {
         case "$_rfail" in ''|*[!0-9]*) _rfail=0 ;; esac
         [ -n "$_rres" ] || _rres=ok
     fi
+    _meta=0
+    metamodule_mounted && _meta=1
+    _lsp=0
+    if [ -d "$ADB_DIR/lspd" ] || [ -d "$MODULES_DIR/zygisk_lsposed" ]; then
+        _lsp=1
+    fi
     _new="version=$MODULE_VERSION
 daemon=$_dr
 pending=$_pending
@@ -313,7 +323,9 @@ boot=$_bs
 verify=$_vc
 last_changed=$_lc
 rescue_fail=$_rfail
-rescue_result=$_rres"
+rescue_result=$_rres
+meta=$_meta
+lsp=$_lsp"
     _old=$(cat "$STATUS_FILE" 2>/dev/null)
     if [ "$_old" != "$_new" ]; then
         printf '%s\n' "$_new" > "$STATUS_FILE" 2>/dev/null
@@ -395,6 +407,14 @@ cleanup_trash() {
         case "$_tm" in ''|*[!0-9]*) continue ;; esac
         [ $((_nowc - _tm)) -gt 86400 ] && rm -rf "$_sf" 2>/dev/null
     done
+    # 清理已卸载模块在元模块内容目录中的残留
+    if [ -d "$METAMODULE_DIR/mnt" ]; then
+        for _mmd in "$METAMODULE_DIR/mnt"/*; do
+            [ -d "$_mmd" ] || continue
+            _mmid=${_mmd##*/}
+            [ -d "$MODULES_DIR/$_mmid" ] || rm -rf "$_mmd" 2>/dev/null
+        done
+    fi
     # 错误日志最多保留 7 天
     for _ef in "$ERROR_DIR"/*; do
         [ -f "$_ef" ] || continue
@@ -510,6 +530,251 @@ metamount_remount() {
         export ASH_STANDALONE=1 KSU=true PATH="$PATH:$KSU_WORK_DIR/bin"
         "$BB" sh "$METAMODULE_DIR/metamount.sh" </dev/null >>"$LOG_FILE" 2>&1
     )
+}
+
+# ===== 热重载元模块 / LSPosed 热安装支持 =====
+metamodule_mounted() {
+    [ -f "$METAMODULE_DIR/metamount.sh" ] || return 1
+    grep -q " $METAMODULE_DIR/mnt " /proc/mounts 2>/dev/null && return 0
+    return 1
+}
+
+metamodule_status() {
+    _ms_enabled=0
+    _ms_installed=0
+    _ms_pending=0
+    _ms_name=""
+    _ms_version=""
+    if [ -f "$METAMODULE_DIR/metamount.sh" ]; then
+        _ms_installed=1
+        _ms_name=$(module_prop_val "$METAMODULE_DIR" name)
+        _ms_version=$(module_prop_val "$METAMODULE_DIR" version)
+        if metamodule_mounted; then
+            _ms_enabled=1
+        else
+            _ms_pending=1
+        fi
+    fi
+    if [ "$_ms_installed" = "0" ]; then
+        for _ms_d in "$MODULES_DIR"/*; do
+            [ -d "$_ms_d" ] || continue
+            if is_metamodule_dir "$_ms_d"; then
+                _ms_installed=1
+                _ms_name=$(module_prop_val "$_ms_d" name)
+                _ms_version=$(module_prop_val "$_ms_d" version)
+                break
+            fi
+        done
+    fi
+    if [ "$_ms_installed" = "0" ]; then
+        for _ms_d in "$UPDATE_DIR"/*; do
+            [ -d "$_ms_d" ] || continue
+            if is_metamodule_dir "$_ms_d"; then
+                _ms_installed=1
+                _ms_pending=1
+                _ms_name=$(module_prop_val "$_ms_d" name)
+                _ms_version=$(module_prop_val "$_ms_d" version)
+                break
+            fi
+        done
+    fi
+    if [ "$_ms_installed" = "1" ] && [ "$_ms_enabled" = "0" ]; then
+        _ms_pending=1
+    fi
+    [ -n "$_ms_name" ] || _ms_name="meta-overlayfs"
+    echo "enabled=$_ms_enabled"
+    echo "installed=$_ms_installed"
+    echo "pending=$_ms_pending"
+    echo "name=$_ms_name"
+    echo "version=$_ms_version"
+}
+
+copy_selinux_contexts() {
+    _csc_src=$1
+    _csc_dst=$2
+    command -v chcon >/dev/null 2>&1 || return 0
+    [ -n "$_csc_src" ] && [ -n "$_csc_dst" ] || return 0
+    [ -e "$_csc_src" ] && [ -e "$_csc_dst" ] || return 0
+    if [ -L "$_csc_src" ]; then
+        chcon -h --reference="$_csc_src" "$_csc_dst" 2>/dev/null || true
+    else
+        chcon --reference="$_csc_src" "$_csc_dst" 2>/dev/null || true
+    fi
+    "$BB" find "$_csc_src" -print 2>/dev/null | while IFS= read -r _csc_p; do
+        [ "$_csc_p" = "$_csc_src" ] && continue
+        _csc_rel=${_csc_p#"$_csc_src"/}
+        _csc_t="$_csc_dst/$_csc_rel"
+        if [ -e "$_csc_t" ] || [ -L "$_csc_t" ]; then
+            if [ -L "$_csc_p" ]; then
+                chcon -h --reference="$_csc_p" "$_csc_t" 2>/dev/null || true
+            else
+                chcon --reference="$_csc_p" "$_csc_t" 2>/dev/null || true
+            fi
+        fi
+    done
+}
+
+# 把模块的 system/vendor 等分区文件同步到 meta-overlayfs 的 mnt/<id>/ 目录
+# 返回 0：有内容新增或旧内容被清理；返回 1：无需处理或失败
+sync_meta_content() {
+    _smc_id=$1
+    _smc_dir=$2
+    [ -d "$METAMODULE_DIR/mnt" ] || return 1
+    _smc_dst="$METAMODULE_DIR/mnt/$_smc_id"
+    _smc_had=0
+    [ -d "$_smc_dst" ] && _smc_had=1
+    rm -rf "$_smc_dst" 2>/dev/null
+    _smc_any=0
+    for _smc_p in system vendor product system_ext odm oem; do
+        [ -d "$_smc_dir/$_smc_p" ] || continue
+        mkdir -p "$_smc_dst" 2>/dev/null || continue
+        if "$BB" cp -af "$_smc_dir/$_smc_p" "$_smc_dst/" 2>/dev/null; then
+            copy_selinux_contexts "$_smc_dir/$_smc_p" "$_smc_dst/$_smc_p"
+            _smc_any=1
+        fi
+    done
+    if [ "$_smc_any" = "1" ] || [ "$_smc_had" = "1" ]; then
+        return 0
+    fi
+    return 1
+}
+
+# 追加 LSPosed 热重载目标应用配置（每行：包名 或 包名|Activity）
+lsp_append_target_lines() {
+    _lat_file=$1
+    [ -f "$_lat_file" ] || return 0
+    while IFS= read -r _lat_line; do
+        _lat_line=${_lat_line%%#*}
+        _lat_line=${_lat_line%$'\r'}
+        _lat_line=${_lat_line#"${_lat_line%%[![:space:]]*}"}
+        _lat_line=${_lat_line%"${_lat_line##*[![:space:]]}"}
+        [ -n "$_lat_line" ] || continue
+        case "$_lat_line" in *"|"*) ;; *) _lat_line="$_lat_line|" ;; esac
+        if [ -z "${LSP_TARGETS:-}" ]; then
+            LSP_TARGETS="$_lat_line"
+        else
+            case "
+$LSP_TARGETS
+" in
+                *"
+$_lat_line
+"*) ;;
+                *) LSP_TARGETS="$LSP_TARGETS
+$_lat_line" ;;
+            esac
+        fi
+    done < "$_lat_file"
+}
+
+# 扫描模块内带 assets/xposed_init 的 APK，自动 pm install，并读取目标应用列表
+lsp_install_module_apks() {
+    _lia_dir=$1
+    _lia_id=$2
+    _lia_found=0
+    _lia_tmp="$HELPER_DIR/tmp/lsp_apks.$$"
+    mkdir -p "$HELPER_DIR/tmp" 2>/dev/null
+    "$BB" find "$_lia_dir" -maxdepth 4 -type f -name '*.apk' 2>/dev/null | grep -v '/webroot/' > "$_lia_tmp" 2>/dev/null
+    while IFS= read -r _lia_apk; do
+        [ -f "$_lia_apk" ] || continue
+        "$BB" unzip -l "$_lia_apk" 2>/dev/null | grep -q 'assets/xposed_init' || continue
+        _lia_found=1
+        say "  检测到 LSPosed 模块 APK：${_lia_apk##*/}，正在安装"
+        _lia_out=""
+        _lia_rc=1
+        _lia_try=0
+        while [ "$_lia_try" -lt 3 ]; do
+            _lia_try=$((_lia_try + 1))
+            if command -v pm >/dev/null 2>&1; then
+                _lia_out=$(pm install -r --user 0 "$_lia_apk" 2>&1)
+                _lia_rc=$?
+            elif command -v cmd >/dev/null 2>&1; then
+                _lia_out=$(cmd package install -r --user 0 "$_lia_apk" 2>&1)
+                _lia_rc=$?
+            fi
+            case "$_lia_out" in *Success*|*success*) _lia_rc=0 ;; esac
+            [ "$_lia_rc" = "0" ] && break
+            "$BB" sleep 2
+        done
+        if [ "$_lia_rc" = "0" ]; then
+            say "  ✓ LSPosed 模块 APK 已安装：${_lia_apk##*/}"
+            printf '%s|%s|%s\n' "$_lia_id" "${_lia_apk##*/}" "$(date +%s)" >> "$LSP_DIR/installed.log" 2>/dev/null
+        else
+            say "  ! LSPosed 模块 APK 安装失败：${_lia_apk##*/}（${_lia_out%%$'\n'*}）"
+            record_error "$_lia_id" "LSPosed APK 安装失败：${_lia_apk##*/}"
+            notify "LSPosed 模块 APK 安装失败：${_lia_apk##*/}"
+        fi
+    done < "$_lia_tmp"
+    rm -f "$_lia_tmp" 2>/dev/null
+    if [ "$_lia_found" = "1" ]; then
+        LSP_INSTALLED=1
+        lsp_append_target_lines "$_lia_dir/lsp_targets.conf"
+        lsp_append_target_lines "$_lia_dir/targets.conf"
+        _lia_mp=$(module_prop_val "$_lia_dir" lsp_targets)
+        if [ -n "$_lia_mp" ]; then
+            _lia_mt="$HELPER_DIR/tmp/lsp_prop.$$"
+            printf '%s' "$_lia_mp" | tr ',; ' '\n\n\n' > "$_lia_mt" 2>/dev/null
+            lsp_append_target_lines "$_lia_mt"
+            rm -f "$_lia_mt" 2>/dev/null
+        fi
+        lsp_append_target_lines "$LSP_TARGETS_FILE"
+    fi
+    return 0
+}
+
+# 强停并延时重开 LSPosed 目标应用
+lsp_restart_targets() {
+    [ -n "${LSP_TARGETS:-}" ] || return 0
+    _lrt_tmp="$HELPER_DIR/tmp/lsp_targets.$$"
+    mkdir -p "$HELPER_DIR/tmp" 2>/dev/null
+    : > "$_lrt_tmp" 2>/dev/null
+    _lrt_oldifs=$IFS
+    IFS='
+'
+    for _lrt_line in $LSP_TARGETS; do
+        _lrt_pkg=${_lrt_line%%|*}
+        case "$_lrt_pkg" in ''|*[!A-Za-z0-9._]*) continue ;; esac
+        if [ "$_lrt_pkg" = "com.android.systemui" ] || [ "$_lrt_pkg" = "system" ]; then
+            say "  LSPosed：$_lrt_pkg 属于系统界面/系统框架，跳过强停"
+            continue
+        fi
+        printf '%s\n' "$_lrt_line" >> "$_lrt_tmp"
+    done
+    IFS=$_lrt_oldifs
+    [ -s "$_lrt_tmp" ] || { rm -f "$_lrt_tmp"; return 0; }
+    IFS='
+'
+    for _lrt_line in $(cat "$_lrt_tmp" 2>/dev/null); do
+        _lrt_pkg=${_lrt_line%%|*}
+        am force-stop "$_lrt_pkg" >/dev/null 2>&1
+        say "  LSPosed：已强制停止 $_lrt_pkg"
+    done
+    IFS=$_lrt_oldifs
+    "$BB" sleep 2
+    IFS='
+'
+    for _lrt_line in $(cat "$_lrt_tmp" 2>/dev/null); do
+        _lrt_pkg=${_lrt_line%%|*}
+        _lrt_comp=""
+        case "$_lrt_line" in *"|"?*) _lrt_comp=${_lrt_line#*|} ;; esac
+        if [ -z "$_lrt_comp" ]; then
+            _lrt_comp=$(cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$_lrt_pkg" 2>/dev/null | tail -n 1)
+        fi
+        case "$_lrt_comp" in
+            */*)
+                if am start -n "$_lrt_comp" >/dev/null 2>&1; then
+                    say "  LSPosed：已重新打开 $_lrt_pkg"
+                else
+                    say "  ! LSPosed：打开失败 $_lrt_pkg（$_lrt_comp）"
+                fi
+                ;;
+            *)
+                say "  LSPosed：$_lrt_pkg 无桌面入口，需手动打开"
+                ;;
+        esac
+    done
+    IFS=$_lrt_oldifs
+    rm -f "$_lrt_tmp" 2>/dev/null
+    return 0
 }
 
 restore_removed_props() {
@@ -948,8 +1213,14 @@ rollback_module() {
     fi
     restore_all_props "$_rid"
     load_props "$_rlive" "$_rid"
-    if [ "$_rneed_mount" = "1" ] && [ ! -f "$NO_MOUNT_FILE" ] && [ -f "$METAMODULE_DIR/metamount.sh" ]; then
-        metamount_remount || logonly "回滚 $_rid 后元模块重新挂载失败，需重启确认"
+    _rmeta_changed=0
+    if metamodule_mounted && { [ -d "$METAMODULE_DIR/mnt/$_rid" ] || module_has_partition_dirs "$_rlive"; }; then
+        sync_meta_content "$_rid" "$_rlive" && _rmeta_changed=1
+    fi
+    if [ "$_rneed_mount" = "1" ] || [ "$_rmeta_changed" = "1" ]; then
+        if [ ! -f "$NO_MOUNT_FILE" ] && [ -f "$METAMODULE_DIR/metamount.sh" ]; then
+            metamount_remount || logonly "回滚 $_rid 后元模块重新挂载失败，需重启确认"
+        fi
     fi
     if [ -f "$_rlive/service.sh" ]; then
         run_module_stage "$_rlive" service bg
@@ -982,6 +1253,7 @@ hot_uninstall_module() {
 
     _ru_part=0
     module_has_partition_dirs "$_rulive" && _ru_part=1
+    [ -d "$METAMODULE_DIR/mnt/$_ruid" ] && _ru_part=1
 
     say "卸载模块：$_ruid"
 
@@ -1012,7 +1284,7 @@ hot_uninstall_module() {
 
     # 删除模块目录与相关状态，管理器刷新后不再显示该模块
     rm -rf "$_rulive" "$_rustaged" 2>/dev/null
-    rm -rf "$PROPS_DIR/$_ruid" "$SNAP_ROOT/$_ruid" "$STATE_DIR/$_ruid.fail" "$STATE_DIR/$_ruid.result" \
+    rm -rf "$PROPS_DIR/$_ruid" "$SNAP_ROOT/$_ruid" "$METAMODULE_DIR/mnt/$_ruid" "$STATE_DIR/$_ruid.fail" "$STATE_DIR/$_ruid.result" \
         "$STATE_DIR/$_ruid.svcrc" "$STATE_DIR/$_ruid.svcpid" "$SKIP_DIR/$_ruid" "$VERIFY_DIR/$_ruid" 2>/dev/null
     if [ -f "$PENDING_BOOT" ]; then
         awk -v p="${_ruid}|" 'index($0, p) != 1' "$PENDING_BOOT" > "$PENDING_BOOT.tmp.$$" 2>/dev/null

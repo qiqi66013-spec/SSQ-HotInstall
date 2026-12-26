@@ -15,7 +15,7 @@ refresh_status
 if [ -f "$NO_AUTO_FILE" ]; then
     echo "自动模式：已关闭（$NO_AUTO_FILE 存在）"
 else
-    echo "自动模式：已开启（发现新模块约 2～4 秒后自动应用）"
+    echo "自动模式：已开启（发现新模块约 2～4 秒后自动应用（LSPosed 模块自动安装 APK 并重开目标应用））"
 fi
 if [ -f "$AUTO_ZYGOTE_FILE" ]; then
     echo "自动重启 Zygote：已开启"

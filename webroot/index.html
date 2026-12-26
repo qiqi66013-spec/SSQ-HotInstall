@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SSQ热安装</title>
-<meta name="ssq-version" content="2.7">
+<meta name="ssq-version" content="2.8">
 <meta name="ssq-channel" content="hotinstall">
 <meta name="ssq-ui" content="SSQ normal 5.9.5">
 <style>:root {
@@ -571,7 +571,7 @@ html.sys-dark .opacity-row label, html.sys-dark .opacity-row span { color: #cfe0
         <div id="subMeta" class="meta">读取状态…</div>
       </div>
       <button id="subRestartBtn" class="green sub-restart-btn" type="button">立即应用</button>
-      <button id="subListBtn" class="submanage" type="button">模块与快照</button>
+      <button id="reloadAllBtn" class="primary sub-restart-btn" type="button">全部重新生效</button>
     </div>
   </section>
 
@@ -588,7 +588,7 @@ html.sys-dark .opacity-row label, html.sys-dark .opacity-row span { color: #cfe0
       <h2>快捷</h2>
     </div>
     <div class="quick-grid">
-      <button id="reloadAllBtn" class="primary" type="button">全部重新生效</button>
+      <button id="subListBtn" class="primary" type="button">模块与快照</button>
       <button id="rescueNowBtn" class="primary" type="button">神仙救砖</button>
       <button id="logBtn" class="primary" type="button">运行日志</button>
     </div>
@@ -756,6 +756,17 @@ html.sys-dark .opacity-row label, html.sys-dark .opacity-row span { color: #cfe0
         </label>
       </div>
       <div class="modal-sep"></div>
+      <div class="section-head"><h2>热重载与 LSPosed</h2></div>
+      <div id="metaStatus" class="hint">读取中…</div>
+      <div class="row">
+        <button id="metaInstallBtn" class="green" type="button">安装热重载元模块</button>
+        <button id="metaRemountBtn" class="green" type="button">重新挂载分区</button>
+      </div>
+      <label>LSPosed 热重载目标应用（包名，逗号分隔）</label>
+      <input id="lspTargetsInput" type="text" placeholder="例如 com.example.app,com.tencent.mm">
+      <div class="row"><button id="lspTargetsSaveBtn" class="green" type="button">保存目标应用</button></div>
+      <div class="hint">模块内 APK 含 assets/xposed_init 时会自动 pm install；应用后自动强停并重开目标应用，首次需在 LSPosed 管理器启用模块作用域。</div>
+      <div class="modal-sep"></div>
       <div class="appearance-row">
         <button id="bgColorBtn" class="appearance-btn" type="button"><span id="bgSwatch" class="swatch"></span>背景图片</button>
         <input id="bgImageInput" type="file" accept="image/*" class="hidden">
@@ -779,7 +790,7 @@ html.sys-dark .opacity-row label, html.sys-dark .opacity-row span { color: #cfe0
       </div>
       <div id="updateStatus" class="hint"></div>
       <div id="actionMsg" class="hint"></div>
-      <div id="versionLabel" class="version-foot">SSQ热安装：v2.7</div>
+      <div id="versionLabel" class="version-foot">SSQ热安装：v2.8</div>
     </div>
   </div>
 
@@ -1648,7 +1659,7 @@ html.sys-dark .opacity-row label, html.sys-dark .opacity-row span { color: #cfe0
       el("autoToggle").checked = kv.auto !== "0";
       el("zygoteToggle").checked = kv.zygote === "1";
       el("autoUpdateToggle").checked = kv.autoupdate === "1";
-      el("versionLabel").textContent = "SSQ热安装：v" + (kv.version || "2.7");
+      el("versionLabel").textContent = "SSQ热安装：v" + (kv.version || "2.8");
 
       renderPending(sec.PENDING || "");
       renderSkip(sec.SKIP || "");
@@ -1658,9 +1669,30 @@ html.sys-dark .opacity-row label, html.sys-dark .opacity-row span { color: #cfe0
       var meta = (running ? "守护进程运行中" : "守护进程已停止") +
         " · 待生效 " + (kv.pending || "0") + " 个" +
         " · 服务检查 " + (kv.verify || "0") + " 个" +
-        " · 快照 " + fmtKb(storageKb);
+        " · 快照 " + fmtKb(storageKb) +
+        " · 元模块 " + (kv.meta === "1" ? "已启用" : "未安装") +
+        " · LSPosed " + (kv.lsp === "1" ? "已安装" : "未检测到");
       if (kv.last_changed) meta += " · 最近变更 " + kv.last_changed;
       el("subMeta").textContent = meta;
+
+      var mk = parseKv(sec.META || "");
+      var metaOn = mk.enabled === "1";
+      var metaInst = mk.installed === "1";
+      var metaPend = mk.pending === "1";
+      if (el("metaStatus")) {
+        var mt = metaOn ? ("热重载元模块：已启用（" + (mk.name || "meta-overlayfs") + (mk.version ? " v" + mk.version : "") + "）")
+          : metaInst ? ("热重载元模块：已安装" + (metaPend ? "，等待重启生效" : "，未启用"))
+          : (mk.bundle === "1" ? "热重载元模块：未安装（含 system/ 分区文件的模块需重启生效）" : "热重载元模块：未安装且安装包缺失");
+        mt += " · LSPosed：" + (mk.lsp_enabled === "1" ? ("已安装" + (mk.lsp_version ? " " + mk.lsp_version : "")) : "未检测到");
+        el("metaStatus").textContent = mt;
+      }
+      if (el("metaInstallBtn")) {
+        el("metaInstallBtn").disabled = metaOn || (metaInst && metaPend);
+        el("metaInstallBtn").textContent = metaOn ? "元模块已启用" : (metaInst ? "元模块已安装" : "安装热重载元模块");
+      }
+      if (el("lspTargetsInput") && document.activeElement !== el("lspTargetsInput")) {
+        el("lspTargetsInput").value = mk.targets || "";
+      }
 
       if (!el("logModal").classList.contains("hidden")) await loadLog();
       if (!updateBusy && el("updateStatus")) {
@@ -2031,6 +2063,51 @@ html.sys-dark .opacity-row label, html.sys-dark .opacity-row span { color: #cfe0
       } catch (e) { toast("清空失败"); }
     });
 
+    el("metaInstallBtn").addEventListener("click", async function () {
+      if (!window.confirm("安装热重载元模块 meta-overlayfs？\n安装后需重启一次让元模块接管模块挂载。")) return;
+      showStatus("正在安装热重载元模块…", false, false);
+      try {
+        var r = await shell("meta-install");
+        var t = (r.out || "").trim();
+        if (t === "ok") {
+          setActionMsg("热重载元模块已启用");
+          toast("热重载元模块已启用");
+        } else if (t === "installed_pending") {
+          setActionMsg("元模块已安装，重启一次后支持 system/ 分区文件热挂载");
+          toast("元模块已安装，重启一次后生效");
+        } else if (t === "error=already_installed") {
+          setActionMsg("已安装其他元模块，未覆盖");
+          toast("已存在其他元模块");
+        } else {
+          setActionMsg("元模块安装失败：" + escapeHtml(t || "未知错误"));
+          toast("元模块安装失败");
+        }
+        await refresh();
+      } catch (e) { toast("元模块安装失败：" + (e && e.message ? e.message : e)); }
+    });
+    el("metaRemountBtn").addEventListener("click", async function () {
+      showStatus("正在重新挂载分区…", false, false);
+      try {
+        var r = await shell("meta-remount");
+        var t = (r.out || "").trim();
+        if (t === "ok") { toast("分区已重新挂载"); setActionMsg("分区已重新挂载"); }
+        else { toast("重新挂载失败：" + t); setActionMsg("重新挂载失败：" + escapeHtml(t)); }
+        await refresh();
+      } catch (e) { toast("重新挂载失败：" + (e && e.message ? e.message : e)); }
+    });
+    el("lspTargetsSaveBtn").addEventListener("click", async function () {
+      var raw = (el("lspTargetsInput") && el("lspTargetsInput").value) || "";
+      try {
+        var r = await shell("set-lsp-targets " + b64utf8(raw));
+        if ((r.out || "").trim().indexOf("ok") === 0) {
+          toast("已保存 LSPosed 目标应用");
+          setActionMsg("已保存 LSPosed 热重载目标应用");
+          await refresh();
+        } else {
+          toast("保存失败");
+        }
+      } catch (e) { toast("保存失败：" + (e && e.message ? e.message : e)); }
+    });
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) refresh();
     });

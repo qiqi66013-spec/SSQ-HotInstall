@@ -1,6 +1,14 @@
 # SSQ热安装（KernelSU 模块）
 
-安装一个模块，之后在 KernelSU 管理器里新装/更新的模块**不用重启**就能生效。当前版本 **v2.7**，模块 ID：`hot_install_helper`，作者：声声柒。v2.7 精简 WebUI 与清理策略、优化轮询与执行耗时，并修复锁冲突、回滚快照保护、服务校验竞态、开机兜底与残留清理等问题。
+安装一个模块，之后在 KernelSU 管理器里新装/更新的模块**不用重启**就能生效。当前版本 **v2.8**，模块 ID：`hot_install_helper`，作者：声声柒。v2.8 新增热重载元模块与 LSPosed 模块自动安装/强停重开目标应用支持，并重新排版 WebUI；v2.7 完成了清理与流畅度优化和并发/回滚/校验修复。
+
+## v2.8 更新
+
+- **内置热重载元模块**：随模块附带官方 meta-overlayfs v1.3.1；设置页可一键安装，重启一次让元模块接管挂载后，含 `system/`、`vendor/` 等分区文件的模块热应用时会自动同步到 `/data/adb/metamodule/mnt/<模块ID>/` 并执行 `metamount.sh` 重新挂载，无需整机重启；设置页同时提供「重新挂载分区」。
+- **LSPosed 模块热安装**：热应用时自动扫描模块内包含 `assets/xposed_init` 的 APK 并执行 `pm install -r --user 0`；支持模块内 `lsp_targets.conf`、`module.prop` 的 `lsp_targets` 或设置页「LSPosed 热重载目标应用」配置，自动 `am force-stop` 目标应用、等待 2 秒并重新打开，新进程加载 LSPosed 模块，不重启整机。
+- **Zygote 联动**：自动重启 Zygote 后等待 PackageManager 恢复，再重开目标应用；系统级作用域（system_server/SystemUI）仍需 Zygote 软重启。
+- **UI 重新排版**：「全部重新生效」移到顶部热安装状态卡；「模块与快照」移到下方快捷区；设置页新增「热重载与 LSPosed」区（元模块状态/安装/重新挂载、LSPosed 状态与目标应用配置）。
+- **其他**：保留 v2.7 的旧模块/残留清理、WebUI 单次 page 调用与渲染缓存、锁冲突 busy 重试、回滚目标快照保护、服务校验退出码原子写入、开机多待验证项兜底等修复；版本号 2.8。
 
 ## v2.7 更新
 
@@ -30,7 +38,7 @@
 
 ## 怎么用
 
-1. 在 KernelSU 管理器里刷入 `SSQ-hotinstall-v2.7.zip`。
+1. 在 KernelSU 管理器里刷入 `SSQ-hotinstall-v2.8.zip`。
    - 新版 KernelSU（支持热安装）会直接生效；
    - 旧版 KernelSU 请重启一次，或到 模块 → SSQ热安装 → 「操作」点一下启动守护进程。
 2. 之后照常安装别的模块，**不要点重启**：

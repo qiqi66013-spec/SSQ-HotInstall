@@ -19,4 +19,4 @@ else
 fi
 
 ui_print "- 安装完成：之后新装的模块会在约 2～4 秒内自动生效，无需重启"
-ui_print "- 可在模块 WebUI 里查看状态、开关自动模式和自动重启 Zygote"
+ui_print "- 可在模块 WebUI 里查看状态、安装热重载元模块、配置 LSPosed 目标应用与自动重启 Zygote"

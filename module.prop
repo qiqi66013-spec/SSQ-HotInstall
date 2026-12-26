@@ -1,6 +1,6 @@
 id=hot_install_helper
 name=SSQ热安装
-version=2.7
-versionCode=270
+version=2.8
+versionCode=280
 author=声声柒
-description=v2.7 精简与修复：清理旧模块备份并限制 trash 留存（1 小时/8 个/256MB），WebUI 合并为单次命令调用并缓存渲染、去除无用样式与高开销模糊/动画；守护进程改用 /proc/uptime 计时、空闲 2 秒轮询，热应用锁冲突不再误计失败，修复服务校验退出码竞态、回滚目标快照可能被清理、开机兜底只处理最后一条变更、强制重启 Zygote 不生效等问题；热回滚/热卸载后重新执行元模块挂载。
+description=v2.8 新增热重载与 LSPosed 支持：内置 meta-overlayfs 热重载元模块安装/重挂载，含 system/ 分区文件的模块热应用后自动同步到元模块内容目录并重新挂载；自动识别含 assets/xposed_init 的 LSPosed 模块 APK 并 pm install，可按 lsp_targets 配置或设置页目标包名自动强停并延时重开目标应用；热应用锁冲突不再误计失败；WebUI 布局调整（全部重新生效置顶、模块与快照下移）、单次 page 调用与渲染缓存、精简样式；修复回滚快照保护、服务校验竞态、开机兜底、残留清理等问题。

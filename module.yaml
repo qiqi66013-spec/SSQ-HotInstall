@@ -2,7 +2,7 @@
 schemaVersion: 1
 id: hot_install_helper
 name: SSQ热安装
-summary: KernelSU 模块热安装工具：安装或更新模块后约 2～4 秒自动应用，无需重启；v2.7 精简流畅度并修复并发/回滚/校验问题；支持版本自动更新、快照、一键回滚、失败与开机兜底。
+summary: KernelSU 模块热安装工具：v2.8 内置 meta-overlayfs 热重载元模块与 LSPosed 模块 APK 自动安装/目标应用强停重开；含 system/ 分区文件可热挂载（需安装元模块并重启一次）；支持版本自动更新、快照、一键回滚与救砖兜底。
 description: README.md
 license: GPL-3.0-only
 homepage: https://qiqi66013-spec.github.io/ClickFloat/

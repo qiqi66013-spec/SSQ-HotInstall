@@ -26,6 +26,7 @@ emit_pending() {
         [ -d "$_d" ] || continue
         _id=${_d##*/}
         [ "$_id" = "$MODULE_ID" ] && continue
+        is_metamodule_dir "$_d" && continue
         valid_id "$_id" || continue
         if [ -f "$SKIP_DIR/$_id" ]; then _skip=1; else _skip=0; fi
         echo "$_id|$_skip"
@@ -36,6 +37,39 @@ emit_skip() {
     for _f in "$SKIP_DIR"/*; do
         [ -f "$_f" ] && echo "${_f##*/}"
     done
+}
+
+emit_meta_status() {
+    metamodule_status
+    _ems_lsp=0
+    _ems_lspver=""
+    if [ -d "$ADB_DIR/lspd" ] || [ -d "$MODULES_DIR/zygisk_lsposed" ]; then
+        _ems_lsp=1
+    fi
+    if [ -f "$MODULES_DIR/zygisk_lsposed/module.prop" ]; then
+        _ems_lspver=$(module_prop_val "$MODULES_DIR/zygisk_lsposed" version)
+    fi
+    echo "lsp_enabled=$_ems_lsp"
+    echo "lsp_version=$_ems_lspver"
+    _ems_t=""
+    if [ -f "$LSP_TARGETS_FILE" ]; then
+        _ems_t=$(tr '\n' ',' < "$LSP_TARGETS_FILE" 2>/dev/null)
+        _ems_t=${_ems_t%,}
+    fi
+    echo "targets=$_ems_t"
+    _ems_b=0
+    [ -f "$META_ZIP" ] && _ems_b=1
+    echo "bundle=$_ems_b"
+}
+
+run_metamount_ns() {
+    [ -f "$NO_MOUNT_FILE" ] && return 0
+    [ -f "$METAMODULE_DIR/metamount.sh" ] || return 1
+    if [ -x /system/bin/nsenter ] && /system/bin/nsenter -t 1 -m -- true 2>/dev/null; then
+        /system/bin/nsenter -t 1 -m -- "$BB" sh "$METAMODULE_DIR/metamount.sh" </dev/null >>"$LOG_FILE" 2>&1
+    else
+        metamount_remount
+    fi
 }
 
 emit_storage() {
@@ -168,6 +202,8 @@ case "$cmd" in
         else
             echo "idle"
         fi
+        echo "@@META"
+        emit_meta_status
         echo "@@END"
         ;;
     pending)
@@ -416,6 +452,80 @@ case "$cmd" in
         ;;
     storage)
         emit_storage
+        ;;
+    meta-status)
+        emit_meta_status
+        ;;
+    meta-install)
+        _acquire_or_busy
+        [ -f "$META_ZIP" ] || { echo "error=bundle_missing"; exit 1; }
+        if [ -f "$METAMODULE_DIR/metamount.sh" ]; then
+            echo "ok"
+            exit 0
+        fi
+        for _md in "$MODULES_DIR"/* "$UPDATE_DIR"/*; do
+            [ -d "$_md" ] || continue
+            if is_metamodule_dir "$_md"; then
+                echo "error=already_installed"
+                exit 0
+            fi
+        done
+        _mi_out=""
+        if [ -x /system/bin/nsenter ] && /system/bin/nsenter -t 1 -m -- true 2>/dev/null; then
+            _mi_out=$(/system/bin/nsenter -t 1 -m -- "$KSUD" module install "$META_ZIP" 2>&1)
+            _mi_rc=$?
+        else
+            _mi_out=$("$KSUD" module install "$META_ZIP" 2>&1)
+            _mi_rc=$?
+        fi
+        printf '%s\n' "$_mi_out" >> "$LOG_FILE" 2>/dev/null
+        if [ "$_mi_rc" != "0" ]; then
+            echo "error=install_failed"
+            exit 1
+        fi
+        if [ -f "$METAMODULE_DIR/metamount.sh" ]; then
+            echo "ok"
+        else
+            echo "installed_pending"
+        fi
+        ;;
+    meta-remount)
+        _acquire_or_busy
+        [ -f "$METAMODULE_DIR/metamount.sh" ] || { echo "error=no_metamodule"; exit 1; }
+        if ! metamodule_mounted; then
+            run_metamount_ns || true
+        fi
+        for _md in "$MODULES_DIR"/*; do
+            [ -d "$_md" ] || continue
+            _mid=${_md##*/}
+            [ "$_mid" = "$MODULE_ID" ] && continue
+            [ -f "$_md/disable" ] && continue
+            [ -f "$_md/remove" ] && continue
+            [ -f "$_md/skip_mount" ] && continue
+            if [ -d "$METAMODULE_DIR/mnt/$_mid" ] || module_has_partition_dirs "$_md"; then
+                sync_meta_content "$_mid" "$_md" >/dev/null 2>&1 || true
+            fi
+        done
+        if run_metamount_ns; then
+            echo "ok"
+        else
+            echo "error=remount_failed"
+            exit 1
+        fi
+        ;;
+    set-lsp-targets)
+        _sl_raw=$(_b64_tag "${2:-}")
+        mkdir -p "$HELPER_DIR" 2>/dev/null
+        _sl_tmp="$LSP_TARGETS_FILE.tmp.$$"
+        : > "$_sl_tmp"
+        printf '%s\n' "$_sl_raw" | tr ',; \t' '\n\n\n\n' | while IFS= read -r _sl_pkg; do
+            _sl_pkg=${_sl_pkg%$'\r'}
+            [ -n "$_sl_pkg" ] || continue
+            case "$_sl_pkg" in *[!A-Za-z0-9._]*) continue ;; esac
+            printf '%s\n' "$_sl_pkg" >> "$_sl_tmp"
+        done
+        mv -f "$_sl_tmp" "$LSP_TARGETS_FILE" 2>/dev/null
+        echo "ok"
         ;;
     clear-snapshots)
         _acquire_or_busy

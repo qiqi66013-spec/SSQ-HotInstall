@@ -34,6 +34,8 @@ FAILED=0
 APPLIED=0
 REMOVED=0
 NEED_ZYGOTE=0
+LSP_TARGETS=""
+LSP_INSTALLED=0
 
 apply_one() {
     _id=$1
@@ -184,7 +186,16 @@ apply_one() {
     # 6. boot-completed 阶段（系统已经启动完成，直接运行）
     run_module_stage "$_live" boot-completed bg
 
+    # 6.5 LSPosed 模块 APK：自动安装，并记录需要强停/重开的目标应用
+    lsp_install_module_apks "$_live" "$_id"
+
     # 7. 分区文件（system/vendor/...）自动通过元模块重挂载
+    _meta_changed=0
+    if metamodule_mounted && { [ -d "$METAMODULE_DIR/mnt/$_id" ] || [ "$_has_partition" = "1" ]; }; then
+        if sync_meta_content "$_id" "$_live"; then
+            _meta_changed=1
+        fi
+    fi
     if [ "$_has_partition" = "1" ]; then
         if [ -f "$NO_MOUNT_FILE" ]; then
             say "  含分区文件，已关闭自动重挂载（$NO_MOUNT_FILE），重启后生效"
@@ -194,6 +205,9 @@ apply_one() {
         else
             say "  注意：含 system/ 等分区文件，未检测到 meta-overlayfs，重启后生效"
         fi
+    elif [ "$_meta_changed" = "1" ] && [ -f "$METAMODULE_DIR/metamount.sh" ]; then
+        say "  清理旧分区内容，重新执行元模块挂载"
+        metamount_remount || say "  ! 元模块重新挂载失败，分区文件将在下次重启生效"
     fi
 
     # 8. 是否需要注入 Zygote（Zygisk / LSPosed 一类）
@@ -249,13 +263,32 @@ else
 fi
 
 # 本批里只要有一个模块需要 Zygote，且开关打开，就统一重启一次 Zygote
+_zygote_restarted=0
 if [ "$NEED_ZYGOTE" = "1" ] && [ -f "$AUTO_ZYGOTE_FILE" ]; then
     say "=== 自动重启 Zygote（应用界面会短暂重启） ==="
     notify "正在重启 Zygote，使注入类模块生效"
-    /system/bin/setprop ctl.restart zygote >>"$LOG_FILE" 2>&1 || \
-        "$KSUD" resetprop ctl.restart zygote >>"$LOG_FILE" 2>&1 || \
+    if /system/bin/setprop ctl.restart zygote >>"$LOG_FILE" 2>&1 || \
+       "$KSUD" resetprop ctl.restart zygote >>"$LOG_FILE" 2>&1; then
+        _zygote_restarted=1
+    else
         say "  ! 重启 Zygote 失败，请手动重启"
+    fi
     sleep 1
+fi
+
+# LSPosed 目标应用：强停 → 等待 → 自动重开（必要时先等 Zygote 重启完成）
+if [ -n "$LSP_TARGETS" ]; then
+    if [ "$_zygote_restarted" = "1" ]; then
+        say "=== 等待 Zygote 重启完成后重开 LSPosed 目标应用 ==="
+        _lsp_wait=0
+        while [ "$_lsp_wait" -lt 20 ]; do
+            "$BB" sleep 1
+            _lsp_wait=$((_lsp_wait + 1))
+            cmd package list packages >/dev/null 2>&1 && break
+        done
+    fi
+    say "=== LSPosed 热重载：强停并重新打开目标应用（不重启整机） ==="
+    lsp_restart_targets
 fi
 
 cleanup_trash >/dev/null 2>&1 || true
