@@ -1,6 +1,16 @@
 # SSQ热安装（KernelSU 模块）
 
-安装一个模块，之后在 KernelSU 管理器里新装/更新的模块**不用重启**就能生效。当前版本 **v2.8.1**，模块 ID：`hot_install_helper`，作者：声声柒。v2.8 新增热重载元模块与 LSPosed 模块自动安装/强停重开目标应用支持，并重新排版 WebUI；v2.7 完成了清理与流畅度优化和并发/回滚/校验修复。
+本模块由声声柒开发，模块 ID 为 `hot_install_helper`。它在 KernelSU 安装或更新模块后尝试热应用变更。是否需要重启取决于模块的挂载、注入和启动阶段。
+
+## 液态玻璃 WebUI · 2026 年 12 月 27 日
+
+**WebUI 设计与实现 · KongBai白**
+
+UI 灵感来自酷安@鱼楠的充电模块界面（[相关项目](https://github.com/aichiyunan/Xiaomi-charge-boost)）。本次独立编写界面布局、样式和交互，未引入该项目的源码、图标或图片。
+
+基于 [SSQ-HotInstall v2.8.3](https://github.com/qiqi66013-spec/SSQ-HotInstall/tree/645a072184b00ec21f2e96c73ace36459327a018) 重新编写了 `webroot/` 界面，新增玻璃渲染器及其许可说明。保留上游模块 ID、版本、脚本、元模块包和更新渠道。整体遵循 GPL-3.0-only，许可全文见 [LICENSE](LICENSE)。折射着色器使用的第三方代码和许可见下文。
+
+直接用 KernelSU 管理器刷入模块 ZIP。它会覆盖同 ID 的安装，请事先导出需要保留的快照。若管理器提示待重启，请按提示重启，之后重新进入 WebUI。官方安装包或官方自动更新可能覆盖定制界面。
 
 ## v2.8.1 更新
 
@@ -43,19 +53,18 @@
 
 ## 怎么用
 
-1. 在 KernelSU 管理器里刷入 `SSQ-hotinstall-v2.8.1.zip`。
+1. 在 KernelSU 管理器里刷入本版模块 ZIP。
    - 新版 KernelSU（支持热安装）会直接生效；
    - 旧版 KernelSU 请重启一次，或到 模块 → SSQ热安装 → 「操作」点一下启动守护进程。
-2. 之后照常安装别的模块，**不要点重启**：
+2. 之后照常安装别的模块。对支持热应用的变更，先等待守护进程处理。
    - 守护进程发现 `/data/adb/modules_update/<模块>` 后，等安装结束约 2～4 秒自动应用；
    - 也可以到 模块 → SSQ热安装 → 「操作」点一下立即应用；
    - 也可以打开本模块的 WebUI 查看待生效列表、日志，并点「立即应用」。
 3. 应用到什么程度：
-   - 立即生效：模块文件、WebUI、action.sh、`sepolicy.rule`、`post-fs-data.sh`、`post-mount.sh`、`system.prop`、`service.sh`、`boot-completed.sh`。
+   - 可在运行时尝试应用的内容包括模块文件、WebUI、action.sh、`sepolicy.rule`、`post-fs-data.sh`、`post-mount.sh`、`system.prop`、`service.sh`、`boot-completed.sh`。
    - `system/`、`vendor/` 等分区文件：检测到 meta-overlayfs 时会自动重跑元模块挂载；没有元模块则仍需重启。创建空文件
      `/data/adb/modules/hot_install_helper/no_mount_system` 可关闭自动重挂载。
-   - `preinit/`、`initrc/`、以及需要注入 zygote 的模块（Zygisk、LSPosed 一类）：默认仍需重启；在 WebUI 打开
-     「自动重启 Zygote」后，应用这类模块时会自动执行 `setprop ctl.restart zygote`（会重启所有应用界面，不是整机重启）。
+   - 涉及 `preinit/`、`initrc/`、内核或开机早期的变更通常需要整机重启。LSPosed 应用级作用域通常要重开目标应用。Zygisk 或系统级注入可能需要重启 Zygote，部分模块仍需要整机重启。重启 Zygote 会中断应用，请先保存工作。
    - 更新模块时，新版本删掉的 `system.prop` 属性会还原成首次写入前的原始值。
 
 ## 神仙救砖（v1.9）
@@ -84,13 +93,7 @@
 - v2.0 起也可以在热安装 WebUI 的模块卡片里直接点「热卸载」，确认后立即卸载该模块。
 - 手动点击本模块的「操作」按钮也会立即处理待卸载模块，并输出「卸载完成」提示。
 - 元模块、热安装自身、正在被 KernelSU 安装流程处理的模块仍会跳过并提示重启。
-- 卸载前会自动生成一份「卸载前」快照，误删可在 WebUI 里回滚。
-
-## WebUI 布局（v1.6）
-
-- 顶部为「状态与操作」折叠区，默认展开；其余功能分区可点击标题折叠/展开：待生效模块、跳过列表、快照与回滚、导入与导出、错误日志、最近日志。
-- 快照区里的每个模块收纳为卡片，只显示名称、版本、快照数、占用空间；点开卡片才显示快照列表与操作按钮。
-- 底部固定两个入口：「加入频道」打开 Telegram 频道（t.me/SSQDL，优先用 tg:// 深链）；「版本更新」打开官网 https://qiqi66013-spec.github.io/ClickFloat/。
+- **热卸载会删除该模块的快照，包括锁定项。** 如需保留，请在卸载前导出，并将归档另存到模块目录之外。
 
 ## 安全功能（v1.4 新增）
 
@@ -108,17 +111,26 @@
 
 ## WebUI
 
-KernelSU 管理器 → 模块 → SSQ热安装 → WebUI，可以：
+在 KernelSU 管理器内进入「模块 → SSQ 热安装 → WebUI」。
 
-WebUI 采用 SSQ 普通版 5.9.5 同款界面，可以：
+- **监控** 顶部的两列状态和八个指标均可点按。待生效数量已排除跳过项。点按右上角的刷新按钮更新数据，点按「热安装」旁的「运行日志」查看记录。
+- **快照** 可切换快照数量和存储占用曲线，选取 7 天、14 天、30 天或自选日期区间。按创建时间统计当前仍保留且关联到已安装模块的快照。点按或拖动曲线可筛选对应模块，再点按同一位置取消。列表支持搜索名称、模块 ID 和筛选锁定状态。「归档管理」提供分块导入、导出与清理。
+- **模块详情** 支持手动创建、选择两份快照对比文件、热卸载和管理跳过项。点按一份快照即可标记、加锁、解锁、单独导出或回滚。回滚前会显示冲突和是否保留新增文件的选项。请仅导入自己信任的归档。
+- **热安装配置** 控制守护进程、自动应用、Zygote 重启、元模块、LSPosed 目标应用、跳过列表及救砖恢复。重启 Zygote 会中断应用界面，请提前保存工作。
+- **设置** 提供浅色、深色和跟随系统三种模式，可直接调整布局、玻璃、背景和动态取色。下方保留前台刷新、版本更新、诊断和帮助。
 
-- 查看守护进程状态、待生效模块数、版本、开机状态、服务检查数
-- 一键「立即应用」、启动/停止守护进程
-- 开关「自动模式」「自动重启 Zygote」「版本自动更新」与「自动跟随系统模式」
-- 手动「检查更新」并查看更新状态
-- 查看待生效模块，单独排除/恢复某个模块（跳过列表）
-- 管理快照：手动快照、回滚（可选是否删除新增文件）、冲突提示、加锁/解锁、标签、删除、对比、导出、清理、清空全部快照
-- 导入/导出快照、查看错误日志、查看和清空主日志
+### 液态玻璃和自选图片
+
+- 默认开启液态玻璃，背景为系统明暗模式对应的纯色。安装包不附带预设主题图片。旧版内置背景会回到纯色，同一 WebView 存储中的自选照片可以继续使用。
+- 进入「设置 → 自定义背景 → 相册选图」或「浏览文件」选择本地图片。可调遮罩、模糊、缩放和位置。关闭背景开关会保留图片，「移除图片」会删除本地副本。「动态取色」从图像中提取颜色。
+- 在「显示效果」中调节边缘折射、轮廓高光、色散、玻璃模糊度以及卡片和底栏不透明度。按住底栏可横向拖动切页。可切换「柔光玻璃」，关闭两种玻璃即可使用标准界面。修改外观无需重启。
+- 图片经缩放和压缩后保存在当前 WebView 的本地存储中。渲染和取色都在本地完成。清理管理器数据可能移除这些偏好。页面使用本地 HTML、CSS、JavaScript 和 SVG，无需额外构建。管理操作需要 KernelSU WebUI 接口。
+
+### 渲染实现与第三方许可
+
+`webroot/optics.js` 的圆角距离计算、边缘折射、色散采样和方向高光改编自 [AndroidLiquidGlass / Backdrop](https://github.com/Kyant0/AndroidLiquidGlass/tree/28df770f7a7b4e5aec58b3a27e4e242c72739625) 中的 [Shaders.kt](https://github.com/Kyant0/AndroidLiquidGlass/blob/28df770f7a7b4e5aec58b3a27e4e242c72739625/backdrop/src/commonMain/kotlin/com/kyant/backdrop/internal/Shaders.kt) 和 [Lens.kt](https://github.com/Kyant0/AndroidLiquidGlass/blob/28df770f7a7b4e5aec58b3a27e4e242c72739625/backdrop/src/commonMain/kotlin/com/kyant/backdrop/effects/Lens.kt)。Copyright 2025 Kyant。相关部分保留 [Apache License 2.0](LICENSE-Kyant-Apache-2.0.txt)。
+
+2026 年 12 月 27 日将其着色算法适配到 WebGL 1。卡片按视口坐标取样自选背景，结合两种模糊程度、边缘七次分色采样和触摸高光。文字及按钮单独绘制，保持清晰。底栏和弹窗通过 SVG 位移滤镜处理下方内容。WebGL 不可用时，图片折射回退至 SVG。具体效果取决于设备的 WebView 对 WebGL、SVG 滤镜和 `backdrop-filter` 的支持。
 
 ## 开关与配置
 
@@ -144,12 +156,6 @@ SNAPSHOT_BLACKLIST=""        # 不自动快照的模块（空格分隔）
 - 日志：`/data/adb/hot_install_helper/hot_apply.log`
 - 快照：`/data/adb/hot_install_helper/snapshots/`
 - 错误日志：`/data/adb/hot_install_helper/errors/`
-
-## 外观：自动跟随系统模式（v2.4）
-
-- 外观卡片里新增「自动跟随系统模式」开关：开启后界面随系统的深色 / 浅色模式自动切换配色（内置浅色、深色两套配色，系统切换时页面立即跟着变）。
-- 开启时忽略自定义的背景颜色 / 背景图 / 卡片颜色；关闭后恢复使用下面自定义的颜色设置。
-- 开关状态保存在 localStorage 的 `ssqFollowSystem`，下次打开自动恢复。
 
 ## 说明
 
